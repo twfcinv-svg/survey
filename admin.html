@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>滿意度調查｜結果總覽</title>
+<style>
+:root{--blue:#0086c9;--green:#00a59b;--ink:#173d56;--line:#dce8ef}
+*{box-sizing:border-box}
+body{margin:0;background:#eef6fa;color:var(--ink);font-family:system-ui,"Microsoft JhengHei",sans-serif;line-height:1.6}
+header{background:white;border-top:6px solid var(--green);border-bottom:1px solid var(--line);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header b{color:var(--blue);font-size:19px}
+main{max-width:1100px;margin:auto;padding:22px 16px 50px}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0;overflow-x:auto}
+h2{margin:0 0 12px;font-size:17px}
+input,select,button{font:inherit;padding:9px 12px;border:1px solid #bccfdc;border-radius:8px;background:white;color:var(--ink)}
+button{cursor:pointer}.primary{background:var(--blue);border-color:var(--blue);color:white;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid #e5eef3;text-align:left;white-space:nowrap}
+td.n,th.n{text-align:right}th.c{text-align:center;background:#edf7fa}
+th.wrap{white-space:normal;min-width:96px;line-height:1.35;vertical-align:bottom}
+td.fbk{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anywhere;font-size:13px}
+tr.avg td{font-weight:700;background:#f2f8fb;border-top:2px solid var(--blue)}
+.sub{color:#688291;font-size:12px;font-weight:400}
+.low{color:#b44430;font-weight:700}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:150px;background:#f2f8fb;border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:26px;color:var(--blue)}
+.hidden{display:none!important}.err{color:#a63423;margin:8px 0}
+#login{max-width:360px;margin:60px auto}#login input{width:100%;margin:6px 0}
+details.edit{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details summary{cursor:pointer;font-weight:700;padding:4px 0}
+details details{margin:6px 0 6px 14px;background:#f7fbfd;border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.grp{margin:8px 0}.grp>b{font-size:13px;color:#688291}
+.chk{display:inline-block;margin:3px 12px 3px 0;font-size:13px;white-space:nowrap;cursor:pointer}
+.chk input{padding:0;margin-right:4px}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.addrow input{width:140px}
+.ops{margin:6px 0}.ops button{font-size:13px;padding:4px 10px;margin-right:6px}
+.dang{color:#a63423;border-color:#e0b4ac}
+#printAll{display:none}
+@page{size:A4;margin:10mm}
+@media print{
+body.printing>*:not(#printAll){display:none!important}
+body.printing{background:white}
+body.printing #printAll{display:block}
+.pg{break-after:page;font-size:12.5px;line-height:1.5}
+.pg:last-child{break-after:auto}
+}
+.pg h1{font-size:22px;margin:0 0 4px;color:var(--blue)}
+.pg .eb{font-size:11px;letter-spacing:2px;color:#668393}
+.pg h3{margin:16px 0 4px;font-size:15px;border-bottom:2px solid var(--green);padding-bottom:3px}
+.pg .row{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-bottom:1px solid #e5eef3}
+.pg .row b{white-space:nowrap;color:#007db6}
+.pg .ans{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #dce8ef;padding:6px 8px;margin-top:4px}
+.pg .note{color:#688291;font-size:11.5px;margin:3px 0}
+</style>
+</head>
+<body>
+<header><b>滿意度調查｜結果總覽</b>
+<span id="bar" class="hidden"><select id="period"></select> <button id="csv">匯出 CSV</button> <button id="pdfAll">匯出全部 PDF</button> <button id="out">登出</button></span></header>
+<main>
+<div id="login" class="card"><h2>管理者登入</h2>
+<input id="email" type="email" placeholder="Email" autocomplete="username">
+<input id="pw" type="password" placeholder="密碼" autocomplete="current-password">
+<div id="lerr" class="err"></div>
+<button class="primary" id="go" style="width:100%">登入</button></div>
+<div id="view" class="hidden"></div>
+</main>
+<div id="printAll"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL='https://wjtczazmnxijqgnnndmp.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndqdGN6YXptbnhpanFnbm5uZG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNzQ0MDYsImV4cCI6MjEwODY1MDQwNn0.lvUXwnfqvs9OVi5EgmrgVEplJpbhPmmHRedpl4vbJoo';
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const $=id=>document.getElementById(id);
+const D=[
+{k:'A',name:'個業服務部',items:[['a','刊物','日、周刊物'],['b','刊物','特色及市場脈動資訊'],['c','服務','投資講座及 VIP 相關投資諮詢協助'],['d','服務','分公司聯繫、支援']]},
+{k:'B',name:'產業研究部',items:[['e','刊物','研究刊物'],['f','服務','VIP 相關支援協助服務']]}];
+const ALL=D.flatMap(d=>d.items);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum=n=>typeof n==='number'&&!isNaN(n);
+const lowc=n=>isNum(n)&&n<90?' low':'';
+const avg=a=>{a=a.filter(isNum);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+const f1=n=>isNum(n)?n.toFixed(1):'—';
+const QN={'一':1,'二':2,'三':3,'四':4};
+const pkey=p=>{const m=/(\d+) 年第(.)季/.exec(p);return m?m[1]*10+(QN[m[2]]||0):0};
+const prevPeriod=p=>{const m=/(\d+) 年第(.)季/.exec(p);if(!m)return '';let y=+m[1],q=QN[m[2]]-1;if(!q){y--;q=4}return y+' 年第'+'一二三四'[q-1]+'季'};
+const dAvg=(r,d)=>avg(d.items.map(i=>r.scores[i[0]]));
+const prevAvg=(branch,d,pp)=>avg(expand(pp).filter(r=>r.branch===branch).map(r=>dAvg(r,d)));
+let rows=[],links=[],units=[],staff=[],assigns=[],staffErr='';
+const openSet=new Set();let editOpen=false;
+function expand(p){const base=rows.filter(r=>r.period===p),own=new Set(base.map(r=>r.branch)),ex=[];
+links.forEach(l=>{const s=base.find(r=>r.branch===l.source_branch);
+if(s&&!own.has(l.linked_branch)){own.add(l.linked_branch);ex.push({...s,branch:l.linked_branch,linkedFrom:l.source_branch})}});
+return [...base,...ex]}
+async function loadStaff(){
+const a=await sb.from('staff_members').select('*').order('sort_no').order('id');
+const b=await sb.from('staff_assignments').select('*');
+if(a.error||b.error){staffErr=(a.error||b.error).message;staff=[];assigns=[];return}
+staffErr='';staff=a.data||[];assigns=b.data||[]}
+async function load(){
+const {data,error}=await sb.from('survey_responses').select('*');
+if(error){$('lerr').textContent='讀取失敗：'+error.message;return false}
+rows=data;
+const L=await sb.from('branch_links').select('*');links=L.data||[];
+const UN=await sb.from('survey_units').select('*').order('sort_no');units=UN.data||[];
+await loadStaff();
+const ps=[...new Set(rows.map(r=>r.period))].sort((a,b)=>pkey(b)-pkey(a));
+$('period').innerHTML=ps.map(p=>`<option>${esc(p)}</option>`).join('');
+$('login').classList.add('hidden');$('bar').classList.remove('hidden');$('view').classList.remove('hidden');
+render();return true;
+}
+const ordOf=b=>{const u=units.find(x=>x.name===b);return u?u.sort_no:9999};
+function missCard(R){
+if(!units.length)return '';
+const got=new Set(R.map(r=>r.branch)),miss=units.filter(u=>!got.has(u.name));
+const extra=R.filter(r=>!r.linkedFrom&&!units.some(u=>u.name===r.branch));
+const g={};miss.forEach(u=>{const k=u.kind==='分公司'?u.parent:u.kind;(g[k]=g[k]||[]).push(u.name)});
+let h=`<div class="card"><h2>尚未回覆名單（${miss.length}／${units.length}）</h2>`;
+h+=miss.length?`<table><tr><th>所屬</th><th>尚未回覆</th></tr>`+Object.entries(g).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="white-space:normal">${v.map(esc).join('、')}</td></tr>`).join('')+`</table>`:'<div>全部單位都已回覆 ✓</div>';
+if(extra.length)h+=`<p class="err">名單外的填答（名稱可能不一致）：${extra.map(r=>esc(r.branch)).join('、')}</p>`;
+return h+`</div>`}
+function render(){
+const p=$('period').value,pp=prevPeriod(p);
+const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
+if(!R.length){$('view').innerHTML='<div class="card">尚無填答資料。</div>';return}
+const dAvgs=D.map(d=>avg(R.map(r=>dAvg(r,d))));
+const lows=R.flatMap(r=>ALL.map(i=>r.scores[i[0]])).filter(n=>isNum(n)&&n<90).length;
+let h=`<div class="card stats"><div class="stat"><b>${R.length}${units.length?'／'+units.length:''}</b>已填答單位</div>`+
+D.map((d,x)=>`<div class="stat"><b class="${lowc(dAvgs[x]).trim()}">${f1(dAvgs[x])}</b>${d.name}・所有分公司平均</div>`).join('')+
+`<div class="stat"><b>${lows}</b>低於 90 分的項目數</div></div>`;
+h+=missCard(R)+staffCard(R,pp);
+D.forEach((d,x)=>{
+const cats=['刊物','服務'].map(c=>[c,d.items.filter(i=>i[1]===c)]).filter(c=>c[1].length);
+const ord=cats.flatMap(c=>c[1]);
+h+=`<div class="card"><h2>${d.name}</h2><table><tr><th rowspan="2">分公司／主管</th>`+
+cats.map(c=>`<th class="c" colspan="${c[1].length}">${c[0]}</th>`).join('')+
+`<th class="n wrap" rowspan="2">合計<br>平均</th><th class="n wrap" rowspan="2">前期平均<div class="sub">${esc(pp)}</div></th><th rowspan="2">建議</th></tr><tr>`+
+ord.map(i=>`<th class="n wrap">${esc(i[2])}</th>`).join('')+`</tr>`;
+const pvs=[];
+R.forEach(r=>{const a=dAvg(r,d),pv=prevAvg(r.branch,d,pp);pvs.push(pv);
+h+=`<tr><td>${esc(r.branch)}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
+ord.map(i=>{const n=r.scores[i[0]];return `<td class="n${lowc(n)}">${isNum(n)?n:'—'}</td>`}).join('')+
+`<td class="n${lowc(a)}">${f1(a)}</td><td class="n">${f1(pv)}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`});
+h+=`<tr class="avg"><td>平均</td>`+
+ord.map(i=>{const a=avg(R.map(r=>r.scores[i[0]]));return `<td class="n${lowc(a)}">${f1(a)}</td>`}).join('')+
+`<td class="n${lowc(dAvgs[x])}">${f1(dAvgs[x])}</td><td class="n">${f1(avg(pvs))}</td><td></td></tr></table></div>`;
+});
+$('view').innerHTML=h;
+}
+function staffCard(R,pp){
+const d=D[0],it=d.items;
+let h=`<div class="card"><h2>同事負責分公司平均<span class="sub">　${d.name}・只計已回覆單位</span></h2>`;
+if(staffErr)return h+`<div class="err">讀取失敗：${esc(staffErr)}（請先執行 staff_setup.sql 建立資料表）</div></div>`;
+const PR=expand(pp);
+const mineOf=s=>new Set(assigns.filter(a=>a.staff_id===s.id).map(a=>a.branch));
+if(!staff.length)h+='<div>尚未設定同事，請在下方「編輯對應」新增。</div>';
+else{
+h+=`<table><tr><th>同事</th><th class="n wrap">已回覆／負責</th>`+it.map(i=>`<th class="n wrap">${esc(i[2])}</th>`).join('')+`<th class="n wrap">平均</th><th class="n wrap">前期平均<div class="sub">${esc(pp)}</div></th></tr>`;
+staff.forEach(s=>{const set=mineOf(s),mine=R.filter(r=>set.has(r.branch));
+const a=avg(mine.map(r=>dAvg(r,d))),pv=avg(PR.filter(r=>set.has(r.branch)).map(r=>dAvg(r,d)));
+h+=`<tr><td>${esc(s.name)}${s.code?' <span class="sub">'+esc(s.code)+'</span>':''}</td><td class="n">${mine.length}／${set.size}</td>`+
+it.map(i=>{const v=avg(mine.map(r=>r.scores[i[0]]));return `<td class="n${lowc(v)}">${f1(v)}</td>`}).join('')+
+`<td class="n${lowc(a)}"><b>${f1(a)}</b></td><td class="n">${f1(pv)}</td></tr>`});
+h+='</table>';}
+const names=units.length?units:[...new Set(rows.map(r=>r.branch))].map(n=>({name:n,kind:'其他'}));
+const g={};names.forEach(u=>{const k=u.kind==='分公司'?(u.parent||'分公司'):u.kind;(g[k]=g[k]||[]).push(u.name)});
+const known=new Set(names.map(u=>u.name));
+const owned=new Set(assigns.map(a=>a.branch));
+const unassigned=names.filter(u=>!owned.has(u.name)).map(u=>u.name);
+h+=`<details class="edit" id="editBox"${editOpen?' open':''}><summary>編輯對應</summary>`;
+staff.forEach(s=>{const set=mineOf(s);
+h+=`<details data-sid="${s.id}"${openSet.has(s.id)?' open':''}><summary>${esc(s.name)}${s.code?'（'+esc(s.code)+'）':''}<span class="sub">　負責 ${set.size} 個單位</span></summary>
+<div class="ops"><button data-act="rename" data-sid="${s.id}">改名／代號</button><button class="dang" data-act="del" data-sid="${s.id}">刪除同事</button></div>`;
+const bad=[...set].filter(b=>!known.has(b));
+if(bad.length)h+=`<p class="err">名單外的單位（名稱可能不一致）：${bad.map(esc).join('、')}</p>`;
+Object.entries(g).forEach(([k,v])=>{h+=`<div class="grp"><b>${esc(k)}</b><br>`+v.map(n=>{
+const others=staff.filter(o=>o.id!==s.id&&assigns.some(a=>a.staff_id===o.id&&a.branch===n)).map(o=>o.code||o.name);
+return `<label class="chk"><input type="checkbox" data-sid="${s.id}" data-branch="${esc(n)}"${set.has(n)?' checked':''}>${esc(n)}${others.length?'<span class="sub">（'+others.map(esc).join('、')+'）</span>':''}</label>`}).join('')+`</div>`});
+h+=`</details>`});
+h+=`<div class="addrow"><input id="newName" placeholder="新同事姓名"><input id="newCode" placeholder="代號（選填）"><button class="primary" data-act="add">新增同事</button></div>`;
+if(unassigned.length)h+=`<p class="sub">尚未指派給任何同事的單位（${unassigned.length}）：${unassigned.map(esc).join('、')}</p>`;
+return h+`</details></div>`}
+$('view').addEventListener('toggle',e=>{const t=e.target;if(t.id==='editBox')editOpen=t.open;else if(t.dataset&&t.dataset.sid){const id=+t.dataset.sid;t.open?openSet.add(id):openSet.delete(id)}},true);
+$('view').addEventListener('change',async e=>{const c=e.target;if(!(c.type==='checkbox'&&c.dataset.sid))return;
+const sid=+c.dataset.sid,branch=c.dataset.branch;c.disabled=true;
+const q=c.checked?sb.from('staff_assignments').insert({staff_id:sid,branch}):sb.from('staff_assignments').delete().eq('staff_id',sid).eq('branch',branch);
+const {error}=await q;
+if(error){alert('儲存失敗：'+error.message);c.checked=!c.checked;c.disabled=false;return}
+if(c.checked)assigns.push({staff_id:sid,branch});else assigns=assigns.filter(a=>!(a.staff_id===sid&&a.branch===branch));
+render()});
+$('view').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;
+const act=b.dataset.act,sid=+b.dataset.sid,s=staff.find(x=>x.id===sid);
+if(act==='add'){const name=$('newName').value.trim(),code=$('newCode').value.trim();if(!name)return;
+const sort_no=Math.max(0,...staff.map(x=>x.sort_no||0))+1;
+const {data,error}=await sb.from('staff_members').insert({name,code:code||null,sort_no}).select().single();
+if(error){alert('新增失敗：'+error.message);return}
+staff.push(data);openSet.add(data.id);editOpen=true;render()}
+else if(act==='rename'&&s){const name=prompt('姓名',s.name);if(name===null)return;const code=prompt('代號（可留空）',s.code||'');if(code===null)return;
+if(!name.trim())return;
+const {error}=await sb.from('staff_members').update({name:name.trim(),code:code.trim()||null}).eq('id',sid);
+if(error){alert('修改失敗：'+error.message);return}
+s.name=name.trim();s.code=code.trim()||null;render()}
+else if(act==='del'&&s){if(!confirm('確定刪除「'+s.name+'」及其對應的所有分公司？'))return;
+const {error}=await sb.from('staff_members').delete().eq('id',sid);
+if(error){alert('刪除失敗：'+error.message);return}
+staff=staff.filter(x=>x.id!==sid);assigns=assigns.filter(a=>a.staff_id!==sid);render()}
+});
+$('period').onchange=render;
+const grade=n=>n>=96?'非常滿意':n>=93?'滿意':n>=90?'普通':n>=70?'不滿意':'非常不滿意';
+const sigHtml=r=>r.signature_type==='draw'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(r.signature||'')?`<img src="${r.signature}" style="height:56px;max-width:60%" alt="簽名">`:`<b>${esc(r.signature||'—')}</b>`;
+$('pdfAll').onclick=()=>{
+const p=$('period').value;
+const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
+if(!R.length)return;
+const fmt=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});
+$('printAll').innerHTML=R.map(r=>`<section class="pg"><div class="eb">QUARTERLY SERVICE SURVEY</div><h1>每季滿意度調查</h1>
+<div class="row"><span>調查期間</span><b>${esc(r.period)}</b></div>
+<div class="row"><span>分公司／單位</span><b>${esc(r.branch)}</b></div>
+<div class="row"><span>主管簽名</span>${r.sig_type==='draw'&&r.signature?'<img src="'+r.signature+'" alt="簽名" style="height:40px;max-width:55%">':'<b>'+esc(r.manager)+'</b>'}</div>
+<div class="row"><span>主管簽名</span>${sigHtml(r)}</div>
+<div class="note">首次送出：${fmt(r.first_submitted_at)}　最近更新：${fmt(r.updated_at)}（臺灣時間）${r.linkedFrom?'<br>本單位資料連結自「'+esc(r.linkedFrom)+'」的填答':''}</div>`+
+D.map(d=>`<h3>${d.name}</h3>`+d.items.map(i=>{const n=r.scores[i[0]];return `<div class="row"><span>${i[1]}｜${esc(i[2])}</span><b>${isNum(n)?n+' 分 · '+grade(n):'—'}</b></div>`}).join('')+
+`<div class="note">建議或其他須改善事項</div><div class="ans">${esc((r.feedback[d.k]||'').trim()||'未填寫')}</div>`).join('')+`</section>`).join('');
+const t=document.title;document.title='滿意度調查_'+p+'_全部分公司';
+document.body.classList.add('printing');
+window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');document.title=t},{once:true});
+window.print();
+};
+$('go').onclick=async()=>{
+$('lerr').textContent='';
+const {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('pw').value});
+if(error){$('lerr').textContent='登入失敗，請確認帳號密碼。';return}
+load();
+};
+$('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
+$('csv').onclick=()=>{
+const R=expand($('period').value);
+const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+const head=['調查期間','分公司','主管',...D.flatMap(d=>d.items.map(i=>d.name+'｜'+i[1]+'｜'+i[2])),'個業服務部平均','產業研究部平均','個業服務部建議','產業研究部建議','最後更新','簽名方式'];
+const line=r=>{const da=D.map(d=>dAvg(r,d));return [r.period,r.branch,r.manager,...ALL.map(i=>r.scores[i[0]]),...da.map(f1),r.feedback.A,r.feedback.B,r.updated_at,r.signature_type==='draw'?'手寫':r.signature_type==='type'?'打字':'']};
+const lines=[head,...R.map(line)].map(l=>l.map(c).join(','));
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));
+a.download='滿意度調查_'+$('period').value+'.csv';a.click();
+};
+sb.auth.getSession().then(({data})=>{if(data.session)load()});
+</script>
+</body>
+</html>
