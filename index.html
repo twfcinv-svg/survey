@@ -73,15 +73,20 @@ button:focus-visible{outline:3px solid #90d9f8;outline-offset:3px}
 }
 .printbranch{display:none}
 .pdfbar{display:flex;justify-content:center;margin-top:22px}
-.pdfbtn{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:9px 34px 9px 10px;font-size:19px;font-weight:800;letter-spacing:1px;color:#007c75;background:#fff;border:2.5px solid var(--green);border-radius:999px;box-shadow:0 6px 16px rgba(0,165,155,.24),0 1px 3px rgba(0,0,0,.06);transition:box-shadow .15s,transform .1s,background .15s}
-.pdfbtn .ico{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
-.pdfbtn:hover{background:#eefaf7;box-shadow:0 9px 22px rgba(0,165,155,.32)}
-.pdfbtn:active{transform:translateY(1px);box-shadow:0 3px 9px rgba(0,165,155,.24)}
+.pdfbtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-width:320px;padding:15px 40px;font-size:20px;font-weight:800;letter-spacing:1.5px;color:#fff;background:linear-gradient(135deg,#14b98a 0%,#00a59b 42%,#0086c9 100%);border:0;border-radius:999px;box-shadow:0 8px 20px rgba(0,134,201,.26),0 2px 6px rgba(0,165,155,.2),inset 0 1px 0 rgba(255,255,255,.35);transition:box-shadow .15s,transform .1s,filter .15s}
+.pdfbtn:before{content:"";position:absolute;left:0;right:0;top:0;height:52%;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,0));pointer-events:none}
+.pdfbtn>*{position:relative}
+.pdfbtn .ico{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex:none}
+.pdfbtn:hover{filter:brightness(1.05);box-shadow:0 11px 26px rgba(0,134,201,.32),0 3px 8px rgba(0,165,155,.24),inset 0 1px 0 rgba(255,255,255,.35)}
+.pdfbtn:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(0,134,201,.24),inset 0 1px 0 rgba(255,255,255,.3)}
 .pdfbtn:disabled{opacity:.75;cursor:wait}
-@media(max-width:540px){.pdfbtn{width:100%}}
-.titlebar{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;row-gap:2px;margin-bottom:6px}
-.titlebar .success-title{margin:0}
-.ask{font-size:15px;font-weight:700;color:var(--blue);text-decoration:underline double var(--blue);text-underline-offset:4px;text-decoration-thickness:1.5px}
+@media(max-width:540px){.pdfbtn{width:100%;min-width:0}}
+.okrow{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.okrow .result-icon{margin:0;flex:none}
+.okrow .success-title{margin:0}
+.ask{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700;color:var(--blue);margin:2px 0 10px;line-height:1.5}
+.ask span{text-decoration:underline double var(--blue);text-underline-offset:4px;text-decoration-thickness:1.5px}
+.askico{flex:none}
 .check.consent{align-items:center;font-size:19px;font-weight:650}
 .check.consent input{width:24px;height:24px;margin-top:0}
 .sighint{font-size:13px;font-weight:400;color:#688291}
@@ -92,7 +97,7 @@ button:focus-visible{outline:3px solid #90d9f8;outline-offset:3px}
 .infoline .row{flex:1 1 240px}
 .rdetail{font-size:12.5px;color:#688291;font-weight:400;margin-left:8px}
 .pdfroot .rdetail{font-size:13px}
-.pdfroot .titlebar .ask{display:none}
+.pdfroot .ask{display:none}
 @page{size:A4;margin:9mm}
 #sigCanvas{width:100%;max-width:520px;height:auto;border:1px dashed #9cb8c9;border-radius:8px;background:#fff;touch-action:none;display:block}
 .sigtabs{display:flex;gap:8px;margin-bottom:8px}.sigtabs button{padding:7px 14px}
@@ -243,14 +248,11 @@ h2.qtitle .num{font-size:14px}
 <div id="review" class="hidden" aria-live="polite">
 <div id="printBranch" class="printbranch"></div>
 <section class="card">
-<div class="result-icon" aria-hidden="true">✓</div>
-<div class="titlebar"><h2 class="success-title" id="resultTitle" tabindex="-1">已完成填寫</h2><span class="ask">請點擊下載 PDF 鈕，並將 PDF 回傳（手機版可直接分享）給相關窗口</span></div>
-<p class="muted">您的填答已儲存。可返回修改同一份問卷。</p>
+<div class="okrow"><div class="result-icon" aria-hidden="true">✓</div><h2 class="success-title" id="resultTitle" tabindex="-1">已完成填寫</h2></div>
+<p class="ask"><svg class="askico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f59e0b"/><path d="M12 6.5v7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="17.3" r="1.5" fill="#fff"/></svg><span>請點擊下載 PDF 鈕，並將 PDF 回傳（手機版可直接分享）給相關窗口</span></p>
+<p class="muted">您的填答已儲存。</p>
 <div id="summary"></div>
 </section>
-<div class="actions">
-<button type="button" id="edit" class="primary">返回修改</button>
-</div>
 </div>
 
 
@@ -416,7 +418,7 @@ output.append(section);
 });
 output.append(element('p','主管已勾選內容確認。','muted confirm'));
 output.append(sr);
-$('resultTitle').textContent=editCount?'填答內容已更新':'已完成填寫';
+$('resultTitle').textContent=editCount?'填答內容已完成':'已完成填寫';
 $('survey').classList.add('hidden');
 $('review').classList.remove('hidden');
 $('pdfbar').classList.remove('hidden');
@@ -472,17 +474,6 @@ if(firstTime)editCount++;else firstTime=timestamp();
 lastTime=timestamp();
 submitted=draft;
 showSummary();
-});
-$('edit').addEventListener('click',()=>{
-$('review').classList.add('hidden');
-$('pdfbar').classList.add('hidden');
-$('survey').classList.remove('hidden');
-$('consent').checked=false;
-refreshDate();
-$('submitButton').textContent='儲存修改';
-$('editHint').textContent='正在修改原問卷，請重新確認內容';
-$('branch').focus({preventScroll:true});
-window.scrollTo({top:0,behavior:'smooth'});
 });
 $('print').addEventListener('click',async()=>{
 const btn=$('print'),p=$('period').value,b=$('branch').value,old=$('printLabel').textContent;
