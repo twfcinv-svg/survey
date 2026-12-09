@@ -103,23 +103,26 @@ h2.qtitle .num{font-size:14px}
 #itemsA .question h3,#itemsB .question h3{font-size:19.6px}
 }
 /* 下載 PDF 用的隱藏版面（A4 寬度、緊湊排版） */
-.pdfroot{width:794px;min-height:1150px;box-sizing:border-box;background:#fff;color:var(--ink);padding:30px 34px;font-size:14px;line-height:1.5;display:flex;flex-direction:column}
-.pdfroot .printbranch{display:block;text-align:center;font-size:24px;font-weight:800;color:var(--blue);border:2px solid var(--green);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+.pdfroot{width:794px;min-height:1150px;box-sizing:border-box;background:#fff;color:var(--ink);padding:30px 34px;font-size:17px;line-height:1.5;display:flex;flex-direction:column}
+.pdfroot .printbranch{display:block;text-align:center;font-size:28px;font-weight:800;color:var(--blue);border:2px solid var(--green);border-radius:8px;padding:8px 10px;margin:0 0 14px}
 .pdfroot .card{box-shadow:none;border:0;padding:0;margin:0;background:#fff;flex:1;display:flex;flex-direction:column}
 .pdfroot .result-icon{display:none}
-.pdfroot .success-title{font-size:18px;margin:0 0 2px}
-.pdfroot h2{font-size:17px;margin:0 0 6px}
+.pdfroot .success-title{font-size:22px;margin:0 0 2px}
+.pdfroot h2{font-size:21px;margin:0 0 6px}
 .pdfroot #summary{flex:1;display:flex;flex-direction:column}
 .pdfroot .infoline{display:flex;gap:28px}
 .pdfroot .infoline .row{flex:1}
-.pdfroot .row{padding:6px 0}.pdfroot .row strong{font-size:14px}
-.pdfroot .muted{font-size:12px;margin:3px 0}
+.pdfroot .row{padding:7px 0}.pdfroot .row strong{font-size:17px}
+.pdfroot .muted{font-size:14.5px;margin:3px 0}
+.pdfroot .tsline{display:flex;gap:28px}
+.pdfroot .tsline p{margin:3px 0}
 .pdfroot .review-section{margin-top:14px;flex:1;display:flex;flex-direction:column}
-.pdfroot .answer{background:#fff;border:1px solid #dce8ef;padding:8px 10px;font-size:13px;flex:1;min-height:60px}
+.pdfroot .review-section .row{flex:1;align-items:center}
+.pdfroot .answer{background:#fff;border:1px solid #dce8ef;padding:7px 10px;font-size:16px;min-height:30px}
 .pdfroot .confirm{margin-top:auto;padding-top:14px}
 .pdfroot .sigrow{border-bottom:0;border-top:2px solid var(--green);margin-top:4px;padding:10px 0 0;align-items:center}
-.pdfroot .sigrow span{font-size:15px;font-weight:700;flex:none}
-.pdfroot .sigrow img{height:56px!important}
+.pdfroot .sigrow span{font-size:18px;font-weight:700;flex:none}
+.pdfroot .sigrow img{height:64px!important}
 </style>
 </head>
 <body>
@@ -373,8 +376,8 @@ const sr=element('div',undefined,'row sigrow');sr.append(element('span','主管�
 if(submitted.sigType==='draw'){const im=document.createElement('img');im.src=submitted.signature;im.alt='主管簽名';im.style.cssText='height:40px;max-width:55%';sr.append(im)}
 else sr.append(element('strong',submitted.signature));
 output.append(
-element('p','首次送出：'+firstTime,'muted'),
-element('p','最近更新：'+lastTime+'（臺灣時間）','muted')
+element('p','首次送出：'+firstTime,'muted ts1'),
+element('p','最近更新：'+lastTime+'（臺灣時間）','muted ts2')
 );
 if(editCount>0){
 output.append(element('p','已修改 '+editCount+' 次，下方為最新內容。','muted'));
@@ -474,6 +477,10 @@ const head=$('printBranch').cloneNode(true);head.removeAttribute('id');head.text
 const card=$('review').querySelector('.card').cloneNode(true);
 const rp=card.querySelector('.r-period'),rb=card.querySelector('.r-branch');
 if(rp&&rb){const line=document.createElement('div');line.className='infoline';rp.before(line);line.append(rp,rb)}
+const t1=card.querySelector('.ts1'),t2=card.querySelector('.ts2');
+if(t1&&t2){const d=x=>x.textContent.replace('（臺灣時間）','').replace(/(\d{4}\/\d{2}\/\d{2}).*/,'$1');
+t1.textContent=d(t1);t2.textContent=d(t2);
+const tl=document.createElement('div');tl.className='tsline';t1.before(tl);tl.append(t1,t2)}
 root.append(head,card);
 overlay.append(root);document.body.append(overlay);
 try{
