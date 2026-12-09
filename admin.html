@@ -22,7 +22,13 @@ th.wrap{white-space:normal;min-width:96px;line-height:1.35;vertical-align:bottom
 td.fbk{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anywhere;font-size:13px}
 tr.avg td{font-weight:700;background:#f2f8fb;border-top:2px solid var(--blue)}
 .sub{color:#688291;font-size:12px;font-weight:400}
-.low{color:#b44430;font-weight:700}
+.low{color:#d92d20;font-weight:700}
+.stf{white-space:nowrap;font-size:13px;color:#47697d;width:1%}
+th.stf{min-width:0}
+.dsc{white-space:normal;font-weight:400;line-height:1.35;margin-top:3px;font-size:11.5px;color:#688291}
+th.wrap{min-width:118px}
+.chip{display:inline-block;background:#fdecea;color:#b42318;border-radius:6px;padding:1px 9px;margin:2px 5px 2px 0;font-size:13px}
+.ok{color:#00847d}
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .stat{flex:1;min-width:150px;background:#f2f8fb;border-radius:10px;padding:12px 14px}
 .stat b{display:block;font-size:26px;color:var(--blue)}
@@ -75,8 +81,8 @@ const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSI
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const D=[
-{k:'A',name:'個業服務部',items:[['a','刊物','日、周刊物'],['b','刊物','特色及市場脈動資訊'],['c','服務','投資講座及 VIP 相關投資諮詢協助'],['d','服務','分公司聯繫、支援']]},
-{k:'B',name:'產業研究部',items:[['e','刊物','研究刊物'],['f','服務','VIP 相關支援協助服務']]}];
+{k:'A',name:'個業服務部',items:[['a','刊物','日、周刊物','每日行動、盤後快訊；台股／海外股周報'],['b','刊物','特色及市場脈動資訊','哈燒議題、新聞；營收／高殖利股'],['c','服務','投資講座及 VIP 相關投資諮詢協助',''],['d','服務','分公司聯繫、支援','LINE 圖表加值服務']]},
+{k:'B',name:'產業研究部',items:[['e','刊物','研究刊物','Morning Call、個股速報、產業速報、事件分析、月投資策略'],['f','服務','VIP 相關支援協助服務','聯繫及服務']]}];
 const ALL=D.flatMap(d=>d.items);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isNum=n=>typeof n==='number'&&!isNaN(n);
@@ -111,14 +117,28 @@ $('period').innerHTML=ps.map(p=>`<option>${esc(p)}</option>`).join('');
 $('login').classList.add('hidden');$('bar').classList.remove('hidden');$('view').classList.remove('hidden');
 render();return true;
 }
+const ownersOf=b=>staff.filter(s=>assigns.some(a=>a.staff_id===s.id&&a.branch===b)).map(s=>s.code||s.name).join('、');
 const ordOf=b=>{const u=units.find(x=>x.name===b);return u?u.sort_no:9999};
 function missCard(R){
 if(!units.length)return '';
-const got=new Set(R.map(r=>r.branch)),miss=units.filter(u=>!got.has(u.name));
+const got=new Set(R.map(r=>r.branch)),miss=units.filter(u=>!got.has(u.name)),ms=new Set(miss.map(u=>u.name));
 const extra=R.filter(r=>!r.linkedFrom&&!units.some(u=>u.name===r.branch));
+let h=`<div class="card"><h2>尚未回覆名單（${miss.length}／${units.length}）<span class="sub">　依同事負責單位分組</span></h2>`;
+if(!miss.length)h+='<div>全部單位都已回覆 ✓</div>';
+else if(staffErr||!staff.length){
 const g={};miss.forEach(u=>{const k=u.kind==='分公司'?u.parent:u.kind;(g[k]=g[k]||[]).push(u.name)});
-let h=`<div class="card"><h2>尚未回覆名單（${miss.length}／${units.length}）</h2>`;
-h+=miss.length?`<table><tr><th>所屬</th><th>尚未回覆</th></tr>`+Object.entries(g).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="white-space:normal">${v.map(esc).join('、')}</td></tr>`).join('')+`</table>`:'<div>全部單位都已回覆 ✓</div>';
+h+=`<table><tr><th>所屬</th><th>尚未回覆</th></tr>`+Object.entries(g).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="white-space:normal">${v.map(esc).join('、')}</td></tr>`).join('')+`</table>`;
+}else{
+const ord=new Map(units.map(u=>[u.name,u.sort_no])),by=(a,b)=>(ord.get(a)??9999)-(ord.get(b)??9999);
+const owned=new Set(assigns.map(a=>a.branch));
+const chips=l=>l.map(n=>`<span class="chip">${esc(n)}</span>`).join('');
+h+=`<table><tr><th>負責同事</th><th class="n wrap">未回覆／負責</th><th>尚未回覆單位</th></tr>`;
+staff.forEach(s=>{const mine=assigns.filter(a=>a.staff_id===s.id).map(a=>a.branch).filter(n=>ord.has(n)),m=mine.filter(n=>ms.has(n)).sort(by);
+h+=`<tr><td>${esc(s.name)}${s.code?' <span class="sub">'+esc(s.code)+'</span>':''}</td><td class="n${m.length?' low':''}">${m.length}／${mine.length}</td><td style="white-space:normal">${m.length?chips(m):'<span class="ok">✓ 全數已回覆</span>'}</td></tr>`});
+const un=miss.map(u=>u.name).filter(n=>!owned.has(n));
+if(un.length)h+=`<tr><td>未指派同事</td><td class="n low">${un.length}</td><td style="white-space:normal">${chips(un)}</td></tr>`;
+h+=`</table>`;
+}
 if(extra.length)h+=`<p class="err">名單外的填答（名稱可能不一致）：${extra.map(r=>esc(r.branch)).join('、')}</p>`;
 return h+`</div>`}
 function render(){
@@ -126,27 +146,27 @@ const p=$('period').value,pp=prevPeriod(p);
 const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
 if(!R.length){$('view').innerHTML='<div class="card">尚無填答資料。</div>';return}
 const dAvgs=D.map(d=>avg(R.map(r=>dAvg(r,d))));
-const lows=R.flatMap(r=>ALL.map(i=>r.scores[i[0]])).filter(n=>isNum(n)&&n<90).length;
 let h=`<div class="card stats"><div class="stat"><b>${R.length}${units.length?'／'+units.length:''}</b>已填答單位</div>`+
 D.map((d,x)=>`<div class="stat"><b class="${lowc(dAvgs[x]).trim()}">${f1(dAvgs[x])}</b>${d.name}・所有分公司平均</div>`).join('')+
-`<div class="stat"><b>${lows}</b>低於 90 分的項目數</div></div>`;
-h+=missCard(R)+staffCard(R,pp);
+`</div>`;
+h+=missCard(R);
 D.forEach((d,x)=>{
 const cats=['刊物','服務'].map(c=>[c,d.items.filter(i=>i[1]===c)]).filter(c=>c[1].length);
 const ord=cats.flatMap(c=>c[1]);
-h+=`<div class="card"><h2>${d.name}</h2><table><tr><th rowspan="2">分公司／主管</th>`+
+h+=`<div class="card"><h2>${d.name}</h2><table><tr><th rowspan="2">分公司／主管</th><th class="wrap stf" rowspan="2">負責<br>同事</th>`+
 cats.map(c=>`<th class="c" colspan="${c[1].length}">${c[0]}</th>`).join('')+
 `<th class="n wrap" rowspan="2">合計<br>平均</th><th class="n wrap" rowspan="2">前期平均<div class="sub">${esc(pp)}</div></th><th rowspan="2">建議</th></tr><tr>`+
-ord.map(i=>`<th class="n wrap">${esc(i[2])}</th>`).join('')+`</tr>`;
+ord.map(i=>`<th class="n wrap">${esc(i[2])}${i[3]?'<div class="dsc">'+esc(i[3])+'</div>':''}</th>`).join('')+`</tr>`;
 const pvs=[];
 R.forEach(r=>{const a=dAvg(r,d),pv=prevAvg(r.branch,d,pp);pvs.push(pv);
-h+=`<tr><td>${esc(r.branch)}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
+h+=`<tr><td>${esc(r.branch)}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td><td class="stf">${esc(ownersOf(r.branch))||'—'}</td>`+
 ord.map(i=>{const n=r.scores[i[0]];return `<td class="n${lowc(n)}">${isNum(n)?n:'—'}</td>`}).join('')+
 `<td class="n${lowc(a)}">${f1(a)}</td><td class="n">${f1(pv)}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`});
-h+=`<tr class="avg"><td>平均</td>`+
+h+=`<tr class="avg"><td>平均</td><td></td>`+
 ord.map(i=>{const a=avg(R.map(r=>r.scores[i[0]]));return `<td class="n${lowc(a)}">${f1(a)}</td>`}).join('')+
 `<td class="n${lowc(dAvgs[x])}">${f1(dAvgs[x])}</td><td class="n">${f1(avg(pvs))}</td><td></td></tr></table></div>`;
 });
+h+=staffCard(R,pp);
 $('view').innerHTML=h;
 }
 function staffCard(R,pp){
@@ -220,7 +240,7 @@ $('printAll').innerHTML=R.map(r=>`<section class="pg"><div class="eb">QUARTERLY 
 <div class="row"><span>分公司／單位</span><b>${esc(r.branch)}</b></div>
 <div class="row"><span>主管簽名</span>${sigHtml(r)}</div>
 <div class="note">首次送出：${fmt(r.first_submitted_at)}　最近更新：${fmt(r.updated_at)}（臺灣時間）${r.linkedFrom?'<br>本單位資料連結自「'+esc(r.linkedFrom)+'」的填答':''}</div>`+
-D.map(d=>`<h3>${d.name}</h3>`+d.items.map(i=>{const n=r.scores[i[0]];return `<div class="row"><span>${i[1]}｜${esc(i[2])}</span><b>${isNum(n)?n+' 分 · '+grade(n):'—'}</b></div>`}).join('')+
+D.map(d=>`<h3>${d.name}</h3>`+d.items.map(i=>{const n=r.scores[i[0]];return `<div class="row"><span>${i[1]}｜${esc(i[2])}${i[3]?'<small style="color:#688291">　'+esc(i[3])+'</small>':''}</span><b>${isNum(n)?n+' 分 · '+grade(n):'—'}</b></div>`}).join('')+
 `<div class="note">建議或其他須改善事項</div><div class="ans">${esc((r.feedback[d.k]||'').trim()||'未填寫')}</div>`).join('')+`</section>`).join('');
 const t=document.title;document.title='滿意度調查_'+p+'_全部分公司';
 document.body.classList.add('printing');

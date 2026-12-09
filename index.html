@@ -72,6 +72,20 @@ button:focus-visible{outline:3px solid #90d9f8;outline-offset:3px}
 .reminder{padding:13px 15px}
 }
 .printbranch{display:none}
+.pdfbar{margin-top:18px}
+.pdfbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:17px 22px;font-size:20px;font-weight:800;letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#00a59b,#0086c9);border:0;border-radius:14px;box-shadow:0 6px 16px rgba(0,134,201,.22),0 2px 5px rgba(0,165,155,.18);transition:box-shadow .15s,transform .1s}
+.pdfbtn:hover{box-shadow:0 9px 22px rgba(0,134,201,.28),0 3px 7px rgba(0,165,155,.2)}
+.pdfbtn:active{transform:translateY(1px);box-shadow:0 3px 9px rgba(0,134,201,.22)}
+.pdfbtn:disabled{opacity:.75;cursor:wait}
+.pdfbtn svg{flex:none}
+.titlebar{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:12px;row-gap:2px;margin-bottom:6px}
+.titlebar .success-title{margin:0}
+.ask{font-size:15px;font-weight:700;color:var(--blue)}
+.infoline{display:flex;gap:28px;flex-wrap:wrap}
+.infoline .row{flex:1 1 240px}
+.rdetail{font-size:12.5px;color:#688291;font-weight:400;margin-left:8px}
+.pdfroot .rdetail{font-size:13px}
+.pdfroot .titlebar .ask{display:none}
 @page{size:A4;margin:9mm}
 #sigCanvas{width:100%;max-width:520px;height:auto;border:1px dashed #9cb8c9;border-radius:8px;background:#fff;touch-action:none;display:block}
 .sigtabs{display:flex;gap:8px;margin-bottom:8px}.sigtabs button{padding:7px 14px}
@@ -79,7 +93,7 @@ button:focus-visible{outline:3px solid #90d9f8;outline-offset:3px}
 @media print{
 html{font-size:12px}
 body{background:white;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-header,.notice,.actions,.foot,.result-icon,.hero p,.eyebrow{display:none!important}
+header,.notice,.actions,.foot,.result-icon,.hero p,.eyebrow,.pdfbar,.ask{display:none!important}
 main{padding:0;max-width:none}
 .hero{background:white;color:var(--ink);padding:0 0 6px;border-radius:0;border-bottom:2px solid var(--green)}.hero:after{display:none}
 h1{font-size:17px;margin:0}
@@ -138,7 +152,8 @@ h2.qtitle .num{font-size:14px}
 <h1>每季滿意度調查</h1>
 <p>個業服務部・產業研究部</p>
 </div>
-<div class="notice"><strong>填答說明</strong>｜送出後資料會儲存，仍可返回修改同一份問卷（以調查期間、分公司識別）。</div>
+<div class="notice" id="notice"><strong>填答說明</strong>｜送出後資料會儲存，仍可返回修改同一份問卷（以調查期間、分公司識別）。</div>
+<div class="pdfbar hidden" id="pdfbar"><button type="button" id="print" class="pdfbtn"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 20h14"/></svg><span id="printLabel">下載 PDF</span></button></div>
 
 <form id="survey" novalidate>
 <section class="card">
@@ -224,13 +239,12 @@ h2.qtitle .num{font-size:14px}
 <div id="printBranch" class="printbranch"></div>
 <section class="card">
 <div class="result-icon" aria-hidden="true">✓</div>
-<h2 class="success-title" id="resultTitle" tabindex="-1">已完成填寫</h2>
+<div class="titlebar"><h2 class="success-title" id="resultTitle" tabindex="-1">已完成填寫</h2><span class="ask">請點擊下載 PDF 鈕，並將 PDF 回傳（手機版可直接分享）給相關窗口</span></div>
 <p class="muted">您的填答已儲存。可返回修改同一份問卷。</p>
 <div id="summary"></div>
 </section>
 <div class="actions">
 <button type="button" id="edit" class="primary">返回修改</button>
-<button type="button" id="print">下載 PDF</button>
 </div>
 </div>
 
@@ -278,12 +292,12 @@ const g=k=>{const x=u.filter(i=>i.kind===k);return x.length?'<optgroup label="'+
 s.innerHTML='<option value="">請選擇</option>'+g('總公司單位')+g('區部')+g('分公司');
 })();
 const questions=[
-{id:'a',group:'A',name:'刊物｜日、周刊物',detail:'每日行動快訊、盤後快訊；台股／海外股周報'},
-{id:'b',group:'A',name:'刊物｜特色及市場脈動資訊',detail:'議題、新聞；營收／高殖利股資訊'},
+{id:'a',group:'A',name:'刊物｜日、周刊物',detail:'每日行動、盤後快訊；台股／海外股周報'},
+{id:'b',group:'A',name:'刊物｜特色及市場脈動資訊',detail:'哈燒議題、新聞；營收／高殖利股'},
 {id:'c',group:'A',name:'服務｜投資講座及 VIP 相關投資諮詢協助',detail:''},
-{id:'d',group:'A',name:'服務｜分公司聯繫、支援',detail:'LINE 圖表傳遞加值服務'},
+{id:'d',group:'A',name:'服務｜分公司聯繫、支援',detail:'LINE 圖表加值服務'},
 {id:'e',group:'B',name:'刊物｜研究刊物',detail:'Morning Call、個股速報、產業速報、事件分析、月投資策略'},
-{id:'f',group:'B',name:'服務｜VIP 相關支援協助服務',detail:''}
+{id:'f',group:'B',name:'服務｜VIP 相關支援協助服務',detail:'聯繫及服務'}
 ];
 let firstTime=null;
 let lastTime=null;
@@ -361,24 +375,24 @@ $('feedback'+group).placeholder=low
 :'請提供您的建議；若無，可留白。';
 });
 }
-function addRow(parent,label,value,isScore=false){
+function addRow(parent,label,value,isScore=false,detail=''){
 const row=element('div',undefined,'row');
-row.append(element('span',label),element('strong',value,isScore?'score-result':undefined));
+const lab=element('span',label);
+if(detail)lab.append(element('small',detail,'rdetail'));
+row.append(lab,element('strong',value,isScore?'score-result':undefined));
 parent.append(row);
 }
 function showSummary(){
 const output=$('summary');
 output.replaceChildren();
-addRow(output,'調查期間',submitted.period);
-addRow(output,'分公司／單位',submitted.branch);
-output.children[0].classList.add('r-period');output.children[1].classList.add('r-branch');
+const info=element('div',undefined,'infoline');
+addRow(info,'調查期間',submitted.period);
+addRow(info,'分公司／單位',submitted.branch);
+output.append(info);
 const sr=element('div',undefined,'row sigrow');sr.append(element('span','主管簽名'));
 if(submitted.sigType==='draw'){const im=document.createElement('img');im.src=submitted.signature;im.alt='主管簽名';im.style.cssText='height:40px;max-width:55%';sr.append(im)}
 else sr.append(element('strong',submitted.signature));
-output.append(
-element('p','首次送出：'+firstTime,'muted ts1'),
-element('p','最近更新：'+lastTime+'（臺灣時間）','muted ts2')
-);
+output.append(element('p','送出日期：'+today().replace(/-/g,'/'),'muted ts1'));
 if(editCount>0){
 output.append(element('p','已修改 '+editCount+' 次，下方為最新內容。','muted'));
 }
@@ -386,7 +400,7 @@ output.append(element('p','已修改 '+editCount+' 次，下方為最新內容�
 const section=element('section',undefined,'review-section');
 section.append(element('h2',group==='A'?'個業服務部':'產業研究部'));
 questions.filter(q=>q.group===group).forEach(q=>{
-addRow(section,q.name,submitted.scores[q.id]+' 分 · '+grade(submitted.scores[q.id]),true);
+addRow(section,q.name,submitted.scores[q.id]+' 分 · '+grade(submitted.scores[q.id]),true,q.detail);
 });
 section.append(
 element('p','建議或其他須改善事項','muted'),
@@ -399,6 +413,7 @@ output.append(sr);
 $('resultTitle').textContent=editCount?'填答內容已更新':'已完成填寫';
 $('survey').classList.add('hidden');
 $('review').classList.remove('hidden');
+$('notice').classList.add('hidden');$('pdfbar').classList.remove('hidden');
 $('resultTitle').focus({preventScroll:true});
 window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -454,6 +469,7 @@ showSummary();
 });
 $('edit').addEventListener('click',()=>{
 $('review').classList.add('hidden');
+$('pdfbar').classList.add('hidden');$('notice').classList.remove('hidden');
 $('survey').classList.remove('hidden');
 $('consent').checked=false;
 refreshDate();
@@ -463,24 +479,18 @@ $('branch').focus({preventScroll:true});
 window.scrollTo({top:0,behavior:'smooth'});
 });
 $('print').addEventListener('click',async()=>{
-const btn=$('print'),p=$('period').value,b=$('branch').value,old=btn.textContent;
+const btn=$('print'),p=$('period').value,b=$('branch').value,old=$('printLabel').textContent;
 const fileName='滿意度調查_'+p+'_'+b+'.pdf';
 if(!window.html2canvas||!window.jspdf){
 const t=document.title;$('printBranch').textContent=p+'｜'+b;document.title=fileName.replace(/\.pdf$/,'');
 window.addEventListener('afterprint',()=>{document.title=t},{once:true});window.print();return}
-btn.disabled=true;btn.textContent='產生 PDF 中…';
+btn.disabled=true;$('printLabel').textContent='產生 PDF 中…';
 const overlay=document.createElement('div');
 overlay.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;z-index:99999';
 const root=document.createElement('div');root.className='pdfroot';
 root.style.cssText+='position:absolute;left:0;top:0';
 const head=$('printBranch').cloneNode(true);head.removeAttribute('id');head.textContent=p+'｜'+b;
 const card=$('review').querySelector('.card').cloneNode(true);
-const rp=card.querySelector('.r-period'),rb=card.querySelector('.r-branch');
-if(rp&&rb){const line=document.createElement('div');line.className='infoline';rp.before(line);line.append(rp,rb)}
-const t1=card.querySelector('.ts1'),t2=card.querySelector('.ts2');
-if(t1&&t2){const d=x=>x.textContent.replace('（臺灣時間）','').replace(/(\d{4}\/\d{2}\/\d{2}).*/,'$1');
-t1.textContent=d(t1);t2.textContent=d(t2);
-const tl=document.createElement('div');tl.className='tsline';t1.before(tl);tl.append(t1,t2)}
 root.append(head,card);
 overlay.append(root);document.body.append(overlay);
 try{
@@ -488,6 +498,7 @@ window.scrollTo(0,0);
 await Promise.all([...root.querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):null));
 await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
 const canvas=await html2canvas(root,{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:Math.max(794,document.documentElement.clientWidth)});
+overlay.remove();
 const {jsPDF}=window.jspdf;
 const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
 const m=8,w=210-2*m,hMax=297-2*m,mmPerPx=w/canvas.width,pagePx=Math.floor(hMax/mmPerPx);
@@ -504,9 +515,16 @@ if(n)pdf.addPage();
 pdf.addImage(part.toDataURL('image/jpeg',0.95),'JPEG',m,m,w,h*mmPerPx);
 }
 }
-pdf.save(fileName);
+const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let shared=false;
+if(mobile&&navigator.canShare&&window.File){
+try{const file=new File([pdf.output('blob')],fileName,{type:'application/pdf'});
+if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fileName});shared=true}}
+catch(err){if(err&&err.name==='AbortError')shared=true}
+}
+if(!shared)pdf.save(fileName);
 }catch(e){console.error(e);alert('PDF 產生失敗，請重試。')}
-finally{overlay.remove();btn.disabled=false;btn.textContent=old}
+finally{overlay.remove();btn.disabled=false;$('printLabel').textContent=old}
 });
 </script>
 </body>
