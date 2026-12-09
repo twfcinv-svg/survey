@@ -10,24 +10,24 @@
 body{margin:0;background:#eef6fa;color:var(--ink);font-family:system-ui,"Microsoft JhengHei",sans-serif;line-height:1.6}
 header{background:white;border-top:6px solid var(--green);border-bottom:1px solid var(--line);padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 header b{color:var(--blue);font-size:19px}
-main{max-width:1100px;margin:auto;padding:22px 16px 50px}
-.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0;overflow-x:auto}
+main{max-width:1280px;margin:auto;padding:22px 16px 50px}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
 h2{margin:0 0 12px;font-size:17px}
 input,select,button{font:inherit;padding:9px 12px;border:1px solid #bccfdc;border-radius:8px;background:white;color:var(--ink)}
 button{cursor:pointer}.primary{background:var(--blue);border-color:var(--blue);color:white;font-weight:700}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{padding:8px 10px;border-bottom:1px solid #e5eef3;text-align:left;white-space:nowrap}
+th,td{padding:8px 8px;border-bottom:1px solid #e5eef3;text-align:left;overflow-wrap:anywhere}
+td.n,th.n{white-space:nowrap}
 td.n,th.n{text-align:right}th.c{text-align:center;background:#edf7fa}
-th.wrap{white-space:normal;min-width:96px;line-height:1.35;vertical-align:bottom}
-td.fbk{white-space:pre-wrap;min-width:200px;max-width:340px;overflow-wrap:anywhere;font-size:13px}
+th.wrap{white-space:normal;line-height:1.35;vertical-align:bottom}
+td.fbk{white-space:pre-wrap;width:26%;overflow-wrap:anywhere;font-size:13px}
 tr.avg td{font-weight:700;background:#f2f8fb;border-top:2px solid var(--blue)}
 .sub{color:#688291;font-size:12px;font-weight:400}
 .low{color:#d92d20;font-weight:700}
-.stf{white-space:nowrap;font-size:13px;color:#47697d;width:1%}
-th.stf{min-width:0}
+.own{display:inline-block;margin-left:6px;padding:0 7px;border-radius:5px;background:#e4f4fc;color:#0a6aa1;font-size:12px;font-weight:700;vertical-align:1px}
 .dsc{white-space:normal;font-weight:400;line-height:1.35;margin-top:3px;font-size:11.5px;color:#688291}
-th.wrap{min-width:118px}
-.chip{display:inline-block;background:#fdecea;color:#b42318;border-radius:6px;padding:1px 9px;margin:2px 5px 2px 0;font-size:13px}
+@media(max-width:760px){th,td{padding:6px 4px;font-size:12px}.card{padding:12px}td.fbk{font-size:11.5px}}
+.chip{display:inline-block;background:#fdecea;color:#b42318;border-radius:8px;padding:2px 12px;margin:3px 6px 3px 0;font-size:17px;font-weight:600}
 .ok{color:#00847d}
 .stats{display:flex;gap:12px;flex-wrap:wrap}
 .stat{flex:1;min-width:150px;background:#f2f8fb;border-radius:10px;padding:12px 14px}
@@ -88,7 +88,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const isNum=n=>typeof n==='number'&&!isNaN(n);
 const lowc=n=>isNum(n)&&n<90?' low':'';
 const avg=a=>{a=a.filter(isNum);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
-const f1=n=>isNum(n)?n.toFixed(1):'—';
+const f1=n=>{if(!isNum(n))return '—';const t=n.toFixed(1);return t.endsWith('.0')?t.slice(0,-2):t};
 const QN={'一':1,'二':2,'三':3,'四':4};
 const pkey=p=>{const m=/(\d+) 年第(.)季/.exec(p);return m?m[1]*10+(QN[m[2]]||0):0};
 const prevPeriod=p=>{const m=/(\d+) 年第(.)季/.exec(p);if(!m)return '';let y=+m[1],q=QN[m[2]]-1;if(!q){y--;q=4}return y+' 年第'+'一二三四'[q-1]+'季'};
@@ -153,16 +153,17 @@ h+=missCard(R);
 D.forEach((d,x)=>{
 const cats=['刊物','服務'].map(c=>[c,d.items.filter(i=>i[1]===c)]).filter(c=>c[1].length);
 const ord=cats.flatMap(c=>c[1]);
-h+=`<div class="card"><h2>${d.name}</h2><table><tr><th rowspan="2">分公司／主管</th><th class="wrap stf" rowspan="2">負責<br>同事</th>`+
+h+=`<div class="card"><h2>${d.name}</h2><table><tr><th rowspan="2">分公司／主管</th>`+
 cats.map(c=>`<th class="c" colspan="${c[1].length}">${c[0]}</th>`).join('')+
 `<th class="n wrap" rowspan="2">合計<br>平均</th><th class="n wrap" rowspan="2">前期平均<div class="sub">${esc(pp)}</div></th><th rowspan="2">建議</th></tr><tr>`+
 ord.map(i=>`<th class="n wrap">${esc(i[2])}${i[3]?'<div class="dsc">'+esc(i[3])+'</div>':''}</th>`).join('')+`</tr>`;
 const pvs=[];
 R.forEach(r=>{const a=dAvg(r,d),pv=prevAvg(r.branch,d,pp);pvs.push(pv);
-h+=`<tr><td>${esc(r.branch)}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td><td class="stf">${esc(ownersOf(r.branch))||'—'}</td>`+
+const own=ownersOf(r.branch);
+h+=`<tr><td>${esc(r.branch)}${own?'<span class="own">'+esc(own)+'</span>':''}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
 ord.map(i=>{const n=r.scores[i[0]];return `<td class="n${lowc(n)}">${isNum(n)?n:'—'}</td>`}).join('')+
 `<td class="n${lowc(a)}">${f1(a)}</td><td class="n">${f1(pv)}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`});
-h+=`<tr class="avg"><td>平均</td><td></td>`+
+h+=`<tr class="avg"><td>平均</td>`+
 ord.map(i=>{const a=avg(R.map(r=>r.scores[i[0]]));return `<td class="n${lowc(a)}">${f1(a)}</td>`}).join('')+
 `<td class="n${lowc(dAvgs[x])}">${f1(dAvgs[x])}</td><td class="n">${f1(avg(pvs))}</td><td></td></tr></table></div>`;
 });
