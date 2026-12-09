@@ -71,7 +71,7 @@ body.printing #printAll{display:block}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const SUPABASE_URL='https://youxzbhcfcfkqprpbukd.supabase.co';
-const SUPABASE_KEY='sb_publishable_cDxIplbOEaj7PYNaXDlFtQ_vchpjLZI';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlvdXh6YmhjZmNma3FwcnBidWtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTM4NzMsImV4cCI6MjExMjI2OTg3M30.-EVKaFPMdhbBBr-X92BAT53XkPbOZ2m7hNuvQ6GJQ_c';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const $=id=>document.getElementById(id);
 const D=[
@@ -209,7 +209,7 @@ staff=staff.filter(x=>x.id!==sid);assigns=assigns.filter(a=>a.staff_id!==sid);re
 });
 $('period').onchange=render;
 const grade=n=>n>=96?'非常滿意':n>=93?'滿意':n>=90?'普通':n>=70?'不滿意':'非常不滿意';
-const sigHtml=r=>r.signature_type==='draw'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(r.signature||'')?`<img src="${r.signature}" style="height:56px;max-width:60%" alt="簽名">`:`<b>${esc(r.signature||'—')}</b>`;
+const sigHtml=r=>r.sig_type==='draw'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(r.signature||'')?`<img src="${r.signature}" style="height:56px;max-width:60%" alt="簽名">`:`<b>${esc(r.signature||'—')}</b>`;
 $('pdfAll').onclick=()=>{
 const p=$('period').value;
 const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
@@ -218,7 +218,6 @@ const fmt=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:f
 $('printAll').innerHTML=R.map(r=>`<section class="pg"><div class="eb">QUARTERLY SERVICE SURVEY</div><h1>每季滿意度調查</h1>
 <div class="row"><span>調查期間</span><b>${esc(r.period)}</b></div>
 <div class="row"><span>分公司／單位</span><b>${esc(r.branch)}</b></div>
-<div class="row"><span>主管簽名</span>${r.sig_type==='draw'&&r.signature?'<img src="'+r.signature+'" alt="簽名" style="height:40px;max-width:55%">':'<b>'+esc(r.manager)+'</b>'}</div>
 <div class="row"><span>主管簽名</span>${sigHtml(r)}</div>
 <div class="note">首次送出：${fmt(r.first_submitted_at)}　最近更新：${fmt(r.updated_at)}（臺灣時間）${r.linkedFrom?'<br>本單位資料連結自「'+esc(r.linkedFrom)+'」的填答':''}</div>`+
 D.map(d=>`<h3>${d.name}</h3>`+d.items.map(i=>{const n=r.scores[i[0]];return `<div class="row"><span>${i[1]}｜${esc(i[2])}</span><b>${isNum(n)?n+' 分 · '+grade(n):'—'}</b></div>`}).join('')+
@@ -239,7 +238,7 @@ $('csv').onclick=()=>{
 const R=expand($('period').value);
 const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const head=['調查期間','分公司','主管',...D.flatMap(d=>d.items.map(i=>d.name+'｜'+i[1]+'｜'+i[2])),'個業服務部平均','產業研究部平均','個業服務部建議','產業研究部建議','最後更新','簽名方式'];
-const line=r=>{const da=D.map(d=>dAvg(r,d));return [r.period,r.branch,r.manager,...ALL.map(i=>r.scores[i[0]]),...da.map(f1),r.feedback.A,r.feedback.B,r.updated_at,r.signature_type==='draw'?'手寫':r.signature_type==='type'?'打字':'']};
+const line=r=>{const da=D.map(d=>dAvg(r,d));return [r.period,r.branch,r.manager,...ALL.map(i=>r.scores[i[0]]),...da.map(f1),r.feedback.A,r.feedback.B,r.updated_at,r.sig_type==='draw'?'手寫':r.sig_type==='type'?'打字':'']};
 const lines=[head,...R.map(line)].map(l=>l.map(c).join(','));
 const a=document.createElement('a');
 a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));
