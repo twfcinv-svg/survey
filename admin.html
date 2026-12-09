@@ -162,7 +162,7 @@ cats.map(c=>`<th class="c" colspan="${c[1].length}">${c[0]}</th>`).join('')+
 ord.map(i=>`<th class="n wrap">${esc(i[2])}${i[3]?'<div class="dsc">'+esc(i[3])+'</div>':''}</th>`).join('')+`</tr>`;
 const pvs=[];
 R.forEach(r=>{const a=dAvg(r,d),pv=prevAvg(r.branch,d,pp);pvs.push(pv);
-const own=ownersOf(r.branch);
+const own=d.k==='A'?ownersOf(r.branch):'';
 h+=`<tr><td>${esc(r.branch)}${own?'<span class="own">'+esc(own)+'</span>':''}<div class="sub">${sigMini(r)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
 ord.map(i=>{const n=r.scores[i[0]];return `<td class="n${lowc(n)}">${isNum(n)?n:'—'}</td>`}).join('')+
 `<td class="n${lowc(a)}">${f1(a)}</td><td class="n">${f1(pv)}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`});
