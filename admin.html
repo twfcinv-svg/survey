@@ -24,6 +24,7 @@ td.fbk{white-space:pre-wrap;width:26%;overflow-wrap:anywhere;font-size:13px}
 tr.avg td{font-weight:700;background:#f2f8fb;border-top:2px solid var(--blue)}
 .sub{color:#688291;font-size:12px;font-weight:400}
 .low{color:#d92d20;font-weight:700}
+.sigmini{height:30px;max-width:120px;vertical-align:middle}
 .own{display:inline-block;margin-left:6px;padding:0 7px;border-radius:5px;background:#e4f4fc;color:#0a6aa1;font-size:12px;font-weight:700;vertical-align:1px}
 .dsc{white-space:normal;font-weight:400;line-height:1.35;margin-top:3px;font-size:11.5px;color:#688291}
 @media(max-width:760px){th,td{padding:6px 4px;font-size:12px}.card{padding:12px}td.fbk{font-size:11.5px}}
@@ -118,6 +119,8 @@ $('login').classList.add('hidden');$('bar').classList.remove('hidden');$('view')
 render();return true;
 }
 const ownersOf=b=>staff.filter(s=>assigns.some(a=>a.staff_id===s.id&&a.branch===b)).map(s=>s.code||s.name).join('、');
+const sigOk=r=>r.sig_type==='draw'&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(r.signature||'');
+const sigMini=r=>sigOk(r)?`<img class="sigmini" src="${r.signature}" alt="簽名">`:esc(r.signature||r.manager);
 const ordOf=b=>{const u=units.find(x=>x.name===b);return u?u.sort_no:9999};
 function missCard(R){
 if(!units.length)return '';
@@ -160,7 +163,7 @@ ord.map(i=>`<th class="n wrap">${esc(i[2])}${i[3]?'<div class="dsc">'+esc(i[3])+
 const pvs=[];
 R.forEach(r=>{const a=dAvg(r,d),pv=prevAvg(r.branch,d,pp);pvs.push(pv);
 const own=ownersOf(r.branch);
-h+=`<tr><td>${esc(r.branch)}${own?'<span class="own">'+esc(own)+'</span>':''}<div class="sub">${esc(r.manager)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
+h+=`<tr><td>${esc(r.branch)}${own?'<span class="own">'+esc(own)+'</span>':''}<div class="sub">${sigMini(r)}${r.linkedFrom?'・連結自 '+esc(r.linkedFrom):''}</div></td>`+
 ord.map(i=>{const n=r.scores[i[0]];return `<td class="n${lowc(n)}">${isNum(n)?n:'—'}</td>`}).join('')+
 `<td class="n${lowc(a)}">${f1(a)}</td><td class="n">${f1(pv)}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`});
 h+=`<tr class="avg"><td>平均</td>`+
