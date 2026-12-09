@@ -103,16 +103,23 @@ h2.qtitle .num{font-size:14px}
 #itemsA .question h3,#itemsB .question h3{font-size:19.6px}
 }
 /* 下載 PDF 用的隱藏版面（A4 寬度、緊湊排版） */
-.pdfroot{width:794px;box-sizing:border-box;background:#fff;color:var(--ink);padding:24px 30px;font-size:13px;line-height:1.45}
-.pdfroot .printbranch{display:block;text-align:center;font-size:22px;font-weight:800;color:var(--blue);border:2px solid var(--green);border-radius:8px;padding:6px 10px;margin:0 0 8px}
-.pdfroot .card{box-shadow:none;border:0;padding:0;margin:0;background:#fff}
+.pdfroot{width:794px;min-height:1150px;box-sizing:border-box;background:#fff;color:var(--ink);padding:30px 34px;font-size:14px;line-height:1.5;display:flex;flex-direction:column}
+.pdfroot .printbranch{display:block;text-align:center;font-size:24px;font-weight:800;color:var(--blue);border:2px solid var(--green);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+.pdfroot .card{box-shadow:none;border:0;padding:0;margin:0;background:#fff;flex:1;display:flex;flex-direction:column}
 .pdfroot .result-icon{display:none}
-.pdfroot .success-title{font-size:16px;margin:0 0 2px}
-.pdfroot h2{font-size:15px;margin:0 0 4px}
-.pdfroot .row{padding:3px 0}.pdfroot .row strong{font-size:13px}
-.pdfroot .muted{font-size:11.5px;margin:2px 0}
-.pdfroot .review-section{margin-top:10px}
-.pdfroot .answer{background:#fff;border:1px solid #dce8ef;padding:5px 8px;font-size:12px}
+.pdfroot .success-title{font-size:18px;margin:0 0 2px}
+.pdfroot h2{font-size:17px;margin:0 0 6px}
+.pdfroot #summary{flex:1;display:flex;flex-direction:column}
+.pdfroot .infoline{display:flex;gap:28px}
+.pdfroot .infoline .row{flex:1}
+.pdfroot .row{padding:6px 0}.pdfroot .row strong{font-size:14px}
+.pdfroot .muted{font-size:12px;margin:3px 0}
+.pdfroot .review-section{margin-top:14px;flex:1;display:flex;flex-direction:column}
+.pdfroot .answer{background:#fff;border:1px solid #dce8ef;padding:8px 10px;font-size:13px;flex:1;min-height:60px}
+.pdfroot .confirm{margin-top:auto;padding-top:14px}
+.pdfroot .sigrow{border-bottom:0;border-top:2px solid var(--green);margin-top:4px;padding:10px 0 0;align-items:center}
+.pdfroot .sigrow span{font-size:15px;font-weight:700;flex:none}
+.pdfroot .sigrow img{height:56px!important}
 </style>
 </head>
 <body>
@@ -229,8 +236,8 @@ h2.qtitle .num{font-size:14px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-const SUPABASE_URL='https://youxzbhcfcfkqprpbukd.supabase.co';
-const SUPABASE_KEY='sb_publishable_cDxIplbOEaj7PYNaXDlFtQ_vchpjLZI';
+const SUPABASE_URL='https://wjtczazmnxijqgnnndmp.supabase.co';
+const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndqdGN6YXptbnhpanFnbm5uZG1wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMwNzQ0MDYsImV4cCI6MjEwODY1MDQwNn0.lvUXwnfqvs9OVi5EgmrgVEplJpbhPmmHRedpl4vbJoo';
 async function save(d){
 const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/submit_survey',{method:'POST',
 headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
@@ -361,10 +368,10 @@ const output=$('summary');
 output.replaceChildren();
 addRow(output,'調查期間',submitted.period);
 addRow(output,'分公司／單位',submitted.branch);
-const sr=element('div',undefined,'row');sr.append(element('span','主管簽名'));
+output.children[0].classList.add('r-period');output.children[1].classList.add('r-branch');
+const sr=element('div',undefined,'row sigrow');sr.append(element('span','主管簽名'));
 if(submitted.sigType==='draw'){const im=document.createElement('img');im.src=submitted.signature;im.alt='主管簽名';im.style.cssText='height:40px;max-width:55%';sr.append(im)}
 else sr.append(element('strong',submitted.signature));
-output.append(sr);
 output.append(
 element('p','首次送出：'+firstTime,'muted'),
 element('p','最近更新：'+lastTime+'（臺灣時間）','muted')
@@ -384,7 +391,8 @@ element('div',submitted.feedback[group]||'未填寫','answer')
 );
 output.append(section);
 });
-output.append(element('p','主管已勾選內容確認。','muted'));
+output.append(element('p','主管已勾選內容確認。','muted confirm'));
+output.append(sr);
 $('resultTitle').textContent=editCount?'填答內容已更新':'已完成填寫';
 $('survey').classList.add('hidden');
 $('review').classList.remove('hidden');
@@ -463,7 +471,10 @@ overlay.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;backgr
 const root=document.createElement('div');root.className='pdfroot';
 root.style.cssText+='position:absolute;left:0;top:0';
 const head=$('printBranch').cloneNode(true);head.removeAttribute('id');head.textContent=p+'｜'+b;
-root.append(head,$('review').querySelector('.card').cloneNode(true));
+const card=$('review').querySelector('.card').cloneNode(true);
+const rp=card.querySelector('.r-period'),rb=card.querySelector('.r-branch');
+if(rp&&rb){const line=document.createElement('div');line.className='infoline';rp.before(line);line.append(rp,rb)}
+root.append(head,card);
 overlay.append(root);document.body.append(overlay);
 try{
 window.scrollTo(0,0);
@@ -473,6 +484,10 @@ const canvas=await html2canvas(root,{scale:2,backgroundColor:'#ffffff',useCORS:t
 const {jsPDF}=window.jspdf;
 const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
 const m=8,w=210-2*m,hMax=297-2*m,mmPerPx=w/canvas.width,pagePx=Math.floor(hMax/mmPerPx);
+if(canvas.height<=pagePx*1.3){
+const k=Math.min(1,pagePx/canvas.height),dw=w*k,dh=canvas.height*mmPerPx*k;
+pdf.addImage(canvas.toDataURL('image/jpeg',0.95),'JPEG',m+(w-dw)/2,m,dw,dh);
+}else{
 for(let y=0,n=0;y<canvas.height;y+=pagePx,n++){
 const h=Math.min(pagePx,canvas.height-y);
 const part=document.createElement('canvas');part.width=canvas.width;part.height=h;
@@ -480,6 +495,7 @@ const ctx=part.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,part.width
 ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
 if(n)pdf.addPage();
 pdf.addImage(part.toDataURL('image/jpeg',0.95),'JPEG',m,m,w,h*mmPerPx);
+}
 }
 pdf.save(fileName);
 }catch(e){console.error(e);alert('PDF 產生失敗，請重試。')}
