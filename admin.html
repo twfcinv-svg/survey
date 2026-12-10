@@ -59,10 +59,10 @@ body.printing #printAll{display:block}
 }
 body.measuring #printAll{display:block;position:absolute;left:-10000px;top:0}
 /* 單位填答 PDF（A4 直式） */
-.pg{width:190mm;min-height:272mm;display:flex;flex-direction:column;break-after:page;font-size:16px;line-height:1.5}
+.pg{width:190mm;min-height:272mm;display:flex;flex-direction:column;break-after:page;font-size:12.8px;line-height:1.5}
 .pg:last-child{break-after:auto}
 .phead{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-bottom:.7em;border-bottom:3px solid var(--green)}
-.phead img{width:76mm;height:auto}
+.phead img{width:61mm;height:auto}
 .phead h1{margin:0;font-size:1.65em;color:var(--blue)}
 .meta{display:grid;grid-template-columns:1fr 1fr;gap:.3em 1.5em;margin:.8em 0 0;font-size:1.2em}
 .meta b{margin-left:.6em}
@@ -70,29 +70,33 @@ body.measuring #printAll{display:block;position:absolute;left:-10000px;top:0}
 .pg .linked{color:#688291;font-size:.85em;margin-top:.3em}
 .pg .sec{display:flex;flex-direction:column}
 .pg h3{margin:1em 0 0;font-size:1.35em;background:#e8f5f8;border-left:5px solid var(--green);padding:.25em .6em}
-.pg .row{flex:1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:.5em .2em;border-bottom:1px solid #dce8ef;font-size:1.08em}
-.pg .row small{display:block;color:#688291;font-size:.84em}
-.pg .row b{white-space:nowrap;color:#007db6;font-size:1.35em}
+.pg .row{flex:1;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:.5em .2em;border-bottom:1px solid #dce8ef;font-size:.95em}
+.pg .row small{display:block;color:#688291;font-size:.85em}
+.pg .row b{white-space:nowrap;color:#007db6;font-size:1.2em}
 .pg .row b.low{color:#d92d20}
 .pg .note{margin:.6em 0 .2em;font-weight:700}
 .pg .ans{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #cfdfe8;border-radius:6px;padding:.5em .7em;min-height:3.8em}
 .pg .grow{flex:1}
 .sign{margin-top:auto;padding-top:1em;break-inside:avoid}
-.sign div{border-top:3px solid var(--green);padding-top:.6em;display:flex;justify-content:flex-end;align-items:center;gap:1.2em;min-height:27mm;font-size:1.2em;font-weight:700}
-.sign img{height:22mm;max-width:100mm;object-fit:contain}
+.sign div{border-top:3px solid var(--green);padding-top:.6em;display:flex;justify-content:flex-end;align-items:center;gap:1.2em;min-height:22mm;font-size:1.2em;font-weight:700}
+.sign img{height:18mm;max-width:80mm;object-fit:contain}
 .sign b{font-size:1.5em}
-/* 部門統計 PDF（A4 橫式） */
-.rpt{width:277mm;font-size:14px;line-height:1.5}
-.rpt .phead img{width:80mm}
-.rpt .info{margin:8px 0;font-size:15px}
-.rpt .stats{margin:10px 0}
-.rpt h3{font-size:18px;margin:16px 0 6px}
-.rpt table{font-size:14px}
-.rpt th,.rpt td{border:1px solid #cfdfe8;padding:6px 8px}
-.rpt th{background:#e8f5f8;text-align:center;vertical-align:middle}
+/* 部門統計 PDF（A4 直式） */
+.rpt{width:190mm;font-size:12px;line-height:1.45}
+.rpt .phead img{width:61mm}
+.rpt .phead h1{font-size:18px}
+.rpt .info{margin:8px 0;font-size:13px}
+.rpt .stats{margin:10px 0 14px}
+.rpt .stat{min-width:0;padding:8px 12px}
+.rpt .stat b{font-size:22px}
+.rpt table{table-layout:fixed;font-size:11.5px}
+.rpt th,.rpt td{border:1px solid #cfdfe8;padding:5px 3px}
+.rpt th{background:#e8f5f8;text-align:center;vertical-align:middle;font-size:12px}
+.rpt th .dsc{font-size:9.5px}
+.rpt th.cat{font-size:13px}
 .rpt td.n{text-align:center}
-.rpt th[rowspan]:not(:last-child),.rpt td:first-child{white-space:nowrap}
-.rpt td.fbk{width:32%;font-size:13px}
+.rpt td.fbk{width:auto;font-size:11px;padding:5px 6px}
+.rpt .own{display:block;width:max-content;margin:1px 0 0;font-size:10px}
 .rpt thead{display:table-header-group}
 .rpt tr{break-inside:avoid}
 </style>
@@ -278,7 +282,7 @@ st.textContent='@page{size:A4 '+pageSize+';margin:10mm}';
 await Promise.all([...box.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
 if(fit){document.body.classList.add('measuring');
 const max=273*96/25.4;
-box.querySelectorAll('.pg').forEach(pg=>{let f=16;while(pg.offsetHeight>max&&f>12){f-=.5;pg.style.fontSize=f+'px'}});
+box.querySelectorAll('.pg').forEach(pg=>{let f=12.8;while(pg.offsetHeight>max&&f>10){f-=.5;pg.style.fontSize=f+'px'}});
 document.body.classList.remove('measuring')}
 const t=document.title;document.title=title;
 document.body.classList.add('printing');
@@ -298,22 +302,19 @@ printDoc(html,'滿意度調查_'+p+'_全部分公司','portrait',true);
 function deptPdf(k){
 const d=D.find(x=>x.k===k),p=$('period').value,pp=prevPeriod(p),R=sorted(p);
 if(!d||!R.length)return;
-const got=new Set(R.map(r=>r.branch)),PR=expand(pp).filter(r=>got.has(r.branch));
 const cur=avg(R.map(r=>dAvg(r,d))),pre=avg(R.map(r=>prevAvg(r.branch,d,pp)));
-const diff=isNum(cur)&&isNum(pre)?(cur-pre>0?'+':'')+f1(cur-pre):'—';
 const td=v=>`<td class="n${lowc(v)}">${f1(v)}</td>`;
 const stat=(v,t)=>`<div class="stat"><b>${v}</b>${t}</div>`;
 const cats=['刊物','服務'].map(c=>[c,d.items.filter(i=>i[1]===c)]).filter(c=>c[1].length);
 const ord=cats.flatMap(c=>c[1]);
 const html=`<section class="rpt"><div class="phead"><img src="${LOGO}" alt="富邦投顧"><h1>${d.name}｜滿意度調查統計</h1></div>
 <div class="info">調查期間：<b>${esc(p)}</b>　　製表日期：<b>${ymd(Date.now())}</b></div>
-<div class="stats">${stat(R.length+(units.length?'／'+units.length:''),'已填答單位')}${stat(f1(cur),'本期合計平均')}${stat(f1(pre),'前期平均（'+esc(pp)+'）')}${stat(diff,'與前期差異')}</div>
-<h3>各項目平均</h3><table><thead><tr><th>分類</th><th>項目</th><th>本期平均</th><th>前期平均</th><th>低於 90 分單位數</th></tr></thead><tbody>`+
-ord.map(i=>`<tr><td class="n">${i[1]}</td><td>${esc(i[2])}</td>${td(avg(R.map(r=>r.scores[i[0]])))}${td(avg(PR.map(r=>r.scores[i[0]])))}<td class="n">${R.filter(r=>r.scores[i[0]]<90).length}</td></tr>`).join('')+
-`</tbody></table><h3>各單位明細</h3><table><thead><tr><th rowspan="2">分公司／單位</th>${cats.map(c=>`<th colspan="${c[1].length}">${c[0]}</th>`).join('')}<th rowspan="2">合計平均</th><th rowspan="2">前期平均</th><th rowspan="2">建議</th></tr><tr>${ord.map(i=>`<th>${esc(i[2])}</th>`).join('')}</tr></thead><tbody>`+
-R.map(r=>`<tr><td>${esc(r.branch)}</td>${ord.map(i=>td(r.scores[i[0]])).join('')}${td(dAvg(r,d))}${td(prevAvg(r.branch,d,pp))}<td class="fbk">${esc((r.feedback[d.k]||'').trim())}</td></tr>`).join('')+
-`</tbody></table></section>`;
-printDoc(html,d.name+'_滿意度調查統計_'+p,'landscape',false);
+<div class="stats">${stat(R.length+(units.length?'／'+units.length:''),'已填答單位')}${stat(f1(cur),'本期合計平均')}${stat(f1(pre),'前期平均（'+esc(pp)+'）')}</div>
+<table><colgroup><col style="width:13%">${ord.map(()=>`<col style="width:${ord.length>2?11:15}%">`).join('')}<col style="width:8%"><col style="width:8%"><col></colgroup>
+<thead><tr><th rowspan="2">分公司／單位</th>${cats.map(c=>`<th class="cat" colspan="${c[1].length}">${c[0]}</th>`).join('')}<th class="cat" rowspan="2">合計<br>平均</th><th class="cat" rowspan="2">前期<br>平均</th><th class="cat" rowspan="2">建議</th></tr><tr>${ord.map(i=>`<th>${esc(i[2])}${i[3]?'<div class="dsc">'+esc(i[3])+'</div>':''}</th>`).join('')}</tr></thead><tbody>`+
+R.map(r=>{const own=ownersOf(r.branch);return `<tr><td>${esc(r.branch)}${own?'<span class="own">'+esc(own)+'</span>':''}</td>${ord.map(i=>td(r.scores[i[0]])).join('')}${td(dAvg(r,d))}${td(prevAvg(r.branch,d,pp))}<td class="fbk">${esc((r.feedback[d.k]||'').trim())}</td></tr>`}).join('')+
+`<tr class="avg"><td>各項平均</td>${ord.map(i=>td(avg(R.map(r=>r.scores[i[0]])))).join('')}${td(cur)}${td(pre)}<td></td></tr></tbody></table></section>`;
+printDoc(html,d.name+'_滿意度調查統計_'+p,'portrait',false);
 }
 $('go').onclick=async()=>{
 $('lerr').textContent='';
