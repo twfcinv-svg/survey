@@ -1341,14 +1341,16 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 #survey .dept{--body:#e8f2f9;--qbg:#d9e9f6;--qbg2:#e5f0f9;--qline:#b4d3ea;--qsoft:rgba(255,255,255,.72)}
 #survey .dept.b{--body:#e5f4f0;--qbg:#d2ebe5;--qbg2:#e1f3ef;--qline:#acd8cc;--qsoft:rgba(255,255,255,.72)}
 #survey .dept .dept-body{background:var(--body)}
-#survey .dept .question{background:linear-gradient(180deg,var(--qbg2) 0%,var(--qbg) 100%);border-color:var(--qline);box-shadow:0 4px 12px rgba(11,44,68,.06)}
-#survey .dept .question.is-invalid{background:#fff1ee;border-color:#d94832}
-#survey .dept .score{background:#fff;border-color:var(--qline);box-shadow:0 3px 10px rgba(11,44,68,.07)}
-#survey .dept .question:focus-within .score{background:#fff}
-#survey .dept .qdetail{background:var(--qsoft)}
-#survey .dept .feedback{background:var(--qsoft);border-color:var(--qline)}
 }
 @media(max-width:400px){.header-inner{gap:8px;padding-left:12px;padding-right:12px}.logo{width:min(270px,50vw)}.pill{font-size:11.5px;padding:5px 9px;letter-spacing:0}.pill::before{display:none}}
+@media screen{
+.hero h1{color:#fff;text-shadow:0 1px 0 #3c80b3,0 2px 0 #34749f,0 3px 0 #2b668d,0 4px 0 #235a7c,0 5px 0 #1b4d6b,0 6px 0 #17435e,0 9px 12px rgba(4,30,55,.4),0 14px 26px rgba(4,30,55,.25);letter-spacing:2px;padding-bottom:6px}
+.link-closed .tracker,.link-closed .tk-strip{display:none!important}
+.closed-card{text-align:center;max-width:520px;margin:30px auto;padding:34px 28px}
+.closed-card .ci{width:58px;height:58px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#fff0d6;color:#a84a00;font-size:28px}
+.closed-card h2{justify-content:center;margin-bottom:10px}
+.closed-card p{margin:6px 0;color:var(--ink-sub);line-height:1.8}
+}
 </style>
 </head>
 <body>
@@ -1386,6 +1388,12 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
     </div>
     <div class="thx-tt">謝謝您的協助</div>
     <div class="thx-sub">您的回覆已成功送出</div>
+  </div>
+
+  <div class="card closed-card hidden" id="closedBox" role="alert">
+    <div class="ci" aria-hidden="true">🔒</div>
+    <h2 id="closedTitle"></h2>
+    <p id="closedMsg"></p>
   </div>
 
   <form id="survey" novalidate>
@@ -1685,6 +1693,25 @@ let firstTime=null;
 let lastTime=null;
 let editCount=0;
 let submitted=null;
+/* 每季專屬連結：網址需帶 ?q=2027Q1 這類參數，且必須是「當季」才可填寫。
+   舊季連結自動失效；不需要此限制時，把下面改成 false。 */
+const REQUIRE_QUARTER_LINK=true;
+function linkPeriod(){
+const m=/^(\d{4})-?Q([1-4])$/i.exec((new URLSearchParams(location.search).get('q')||'').trim());
+return m?m[1]+' 年第'+'一二三四'[m[2]-1]+'季':null;
+}
+function checkLink(){
+if(!REQUIRE_QUARTER_LINK)return true;
+const lp=linkPeriod(),now=currentPeriod(),ok=lp===now;
+document.body.classList.toggle('link-closed',!ok);
+$('closedBox').classList.toggle('hidden',ok);
+if(!ok){
+$('closedTitle').textContent=lp?'此問卷連結已失效':'請使用本季問卷連結';
+$('closedMsg').textContent=lp?'這是「'+lp+'」的連結，目前為「'+now+'」。請改用投顧提供的本季最新連結。':'此網址缺少本季識別碼。請使用投顧提供的本季問卷連結。';
+if(!submitted)$('survey').classList.add('hidden');
+}else if(!submitted)$('survey').classList.remove('hidden');
+return ok;
+}
 function today(){
 return new Intl.DateTimeFormat('en-CA',{
 timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'
@@ -1712,6 +1739,7 @@ return y+' 年第'+['一','二','三','四'][Math.floor((m-1)/3)]+'季';
 function refreshDate(){
 $('dateText').textContent=today();
 $('periodText').textContent=fixedPeriod||currentPeriod();
+checkLink();
 }
 refreshDate();
 window.addEventListener('focus',refreshDate);
@@ -1815,6 +1843,7 @@ window.scrollTo({top:0,behavior:'smooth'});
 $('survey').addEventListener('submit',async event=>{
 event.preventDefault();
 refreshDate();
+if(!checkLink())return;
 updateRequirements();
 const errors=[];
 const b1=$('branch').value,b2=$('branch2').value;
