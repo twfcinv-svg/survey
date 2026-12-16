@@ -99,6 +99,12 @@ body.measuring #printAll{display:block;position:absolute;left:-10000px;top:0}
 .rpt .own{display:block;width:max-content;margin:1px 0 0;font-size:10px}
 .rpt thead{display:table-header-group}
 .rpt tr{break-inside:avoid}
+#view tr.off td{color:#8a9aa5;background:#f4f6f8}
+#unitBox select{width:auto;max-width:100%}
+#unitBox .addrow{display:flex;flex-wrap:wrap;gap:8px}
+#unitBox .addrow input{flex:1 1 220px}
+#unitBox table{width:100%}
+@media(max-width:600px){#unitBox .addrow>*{flex:1 1 100%;width:100%}#unitBox th,#unitBox td{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -135,7 +141,7 @@ const pkey=p=>{const m=/(\d+) 年第(.)季/.exec(p);return m?m[1]*10+(QN[m[2]]||
 const prevPeriod=p=>{const m=/(\d+) 年第(.)季/.exec(p);if(!m)return '';let y=+m[1],q=QN[m[2]]-1;if(!q){y--;q=4}return y+' 年第'+'一二三四'[q-1]+'季'};
 const dAvg=(r,d)=>avg(d.items.map(i=>r.scores[i[0]]));
 const prevAvg=(branch,d,pp)=>avg(expand(pp).filter(r=>r.branch===branch).map(r=>dAvg(r,d)));
-let rows=[],links=[],units=[],staff=[],assigns=[],staffErr='';
+let allUnits=[],unitsOpen=false,rows=[],links=[],units=[],staff=[],assigns=[],staffErr='';
 const openSet=new Set();let editOpen=false;
 function expand(p){const base=rows.filter(r=>r.period===p),own=new Set(base.map(r=>r.branch)),ex=[];
 links.forEach(l=>{const s=base.find(r=>r.branch===l.source_branch);
@@ -146,12 +152,13 @@ const a=await sb.from('staff_members').select('*').order('sort_no').order('id');
 const b=await sb.from('staff_assignments').select('*');
 if(a.error||b.error){staffErr=(a.error||b.error).message;staff=[];assigns=[];return}
 staffErr='';staff=a.data||[];assigns=b.data||[]}
+async function loadUnits(){const r=await sb.from('survey_units').select('*').order('sort_no');allUnits=r.data||[];units=allUnits.filter(u=>u.active!==false)}
 async function load(){
 const {data,error}=await sb.from('survey_responses').select('*');
 if(error){$('lerr').textContent='讀取失敗：'+error.message;return false}
 rows=data;
 const L=await sb.from('branch_links').select('*');links=L.data||[];
-const UN=await sb.from('survey_units').select('*').order('sort_no');units=UN.data||[];
+await loadUnits();
 await loadStaff();
 const ps=[...new Set(rows.map(r=>r.period))].sort((a,b)=>pkey(b)-pkey(a));
 $('period').innerHTML=ps.map(p=>`<option>${esc(p)}</option>`).join('');
@@ -185,8 +192,9 @@ if(extra.length)h+=`<p class="err">名單外的填答（名稱可能不一致）
 return h+`</div>`}
 function render(){
 const p=$('period').value,pp=prevPeriod(p);
+units=allUnits.filter(u=>u.active!==false||rows.some(r=>r.period===p&&r.branch===u.name));
 const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
-if(!R.length){$('view').innerHTML='<div class="card">尚無填答資料。</div>';return}
+if(!R.length){$('view').innerHTML='<div class="card">尚無填答資料。</div>'+unitCard();return}
 const dAvgs=D.map(d=>avg(R.map(r=>dAvg(r,d))));
 let h=`<div class="card stats"><div class="stat"><b>${R.length}${units.length?'／'+units.length:''}</b>已填答單位</div>`+
 D.map((d,x)=>`<div class="stat"><b class="${lowc(dAvgs[x]).trim()}">${f1(dAvgs[x])}</b>${d.name}・所有分公司平均</div>`).join('')+
@@ -210,14 +218,45 @@ ord.map(i=>{const a=avg(R.map(r=>r.scores[i[0]]));return `<td class="n${lowc(a)}
 `<td class="n${lowc(dAvgs[x])}">${f1(dAvgs[x])}</td><td class="n">${f1(avg(pvs))}</td><td></td></tr></table></div>`;
 });
 h+=staffCard(R,pp);
+h+=unitCard();
 $('view').innerHTML=h;
 }
+function unitCard(){
+const regions=allUnits.filter(u=>u.kind==='區部'&&u.active);
+const opts=sel=>regions.map(r=>`<option${r.name===sel?' selected':''}>${esc(r.name)}</option>`).join('');
+const row=u=>`<tr${u.active?'':' class="off"'}><td>${esc(u.name)}${u.active?'':' <span class="sub">（已停用）</span>'}</td><td>${u.kind==='分公司'?`<select data-move="${esc(u.name)}">${regions.some(r=>r.name===u.parent)?'':'<option value="">請選擇</option>'}${opts(u.parent)}</select>`:esc(u.kind==='區部'?'區部':'總公司')}</td><td><button data-uact="rename" data-name="${esc(u.name)}">改名</button> <button data-uact="${u.active?'off':'on'}" data-name="${esc(u.name)}"${u.active?' class="dang"':''}>${u.active?'停用':'啟用'}</button></td></tr>`;
+const n=k=>allUnits.filter(u=>u.active&&u.kind===k).length;
+const list=[...allUnits.filter(u=>u.kind!=='分公司'),...regions.concat(allUnits.filter(u=>u.kind==='區部'&&!u.active)).flatMap(r=>allUnits.filter(u=>u.kind==='分公司'&&u.parent===r.name))];
+list.push(...allUnits.filter(u=>!list.includes(u)));
+return `<div class="card"><h2>單位管理<span class="sub">　啟用中：總公司 ${n('總公司單位')}、區部 ${n('區部')}、分公司 ${n('分公司')}</span></h2>
+<details class="edit" id="unitBox"${unitsOpen?' open':''}><summary>新增、改隸、改名或停用</summary>
+<p class="sub">儲存後立即生效，前台重新整理就會看到新名單。停用不會刪除歷史填答。</p>
+<div class="addrow"><input id="uName" placeholder="單位名稱（分公司不用加「分公司」）"><select id="uKind"><option value="分公司">分公司</option><option value="區部">區部</option><option value="總公司單位">總公司單位</option></select><select id="uParent">${opts()}</select><button class="primary" data-uact="add">新增單位</button></div>
+<table><tr><th>單位</th><th>所屬區部／類型</th><th>操作</th></tr>${list.map(row).join('')}</table></details></div>`}
+async function unitRpc(fn,args){
+const {error}=await sb.rpc(fn,args);
+if(error)alert('儲存失敗：'+error.message);
+await loadUnits();await loadStaff();
+if(fn==='admin_update_unit'&&!error&&args.p_name!==args.p_new_name)await load();else render();
+}
+$('view').addEventListener('toggle',e=>{if(e.target.id==='unitBox')unitsOpen=e.target.open},true);
+$('view').addEventListener('change',e=>{const t=e.target;
+if(t.id==='uKind')$('uParent').classList.toggle('hidden',t.value!=='分公司');
+else if(t.dataset.move&&t.value){
+if(confirm('將「'+t.dataset.move+'」改隸到「'+t.value+'」？'))unitRpc('admin_update_unit',{p_name:t.dataset.move,p_new_name:t.dataset.move,p_parent:t.value});else render()}});
+$('view').addEventListener('click',e=>{const b=e.target.closest('button[data-uact]');if(!b)return;
+const act=b.dataset.uact,name=b.dataset.name,u=allUnits.find(x=>x.name===name);
+if(act==='add'){const n=$('uName').value.trim(),k=$('uKind').value;if(n)unitRpc('admin_add_unit',{p_name:n,p_kind:k,p_parent:k==='分公司'?$('uParent').value:null})}
+else if(act==='rename'&&u){const n=prompt('新名稱（歷史填答與同事指派會一併改名）',name);if(n&&n.trim()&&n.trim()!==name)unitRpc('admin_update_unit',{p_name:name,p_new_name:n.trim(),p_parent:u.parent})}
+else if(act==='off'){if(confirm('停用「'+name+'」？前台將無法再選擇此單位。'))unitRpc('admin_set_unit_active',{p_name:name,p_active:false})}
+else if(act==='on')unitRpc('admin_set_unit_active',{p_name:name,p_active:true});
+});
 function staffCard(R,pp){
 const d=D[0],it=d.items;
 let h=`<div class="card"><h2>同事負責分公司平均<span class="sub">　${d.name}・只計已回覆單位</span></h2>`;
 if(staffErr)return h+`<div class="err">讀取失敗：${esc(staffErr)}（請先執行 staff_setup.sql 建立資料表）</div></div>`;
 const PR=expand(pp);
-const mineOf=s=>new Set(assigns.filter(a=>a.staff_id===s.id).map(a=>a.branch));
+const mineOf=s=>new Set(assigns.filter(a=>a.staff_id===s.id&&(!units.length||units.some(u=>u.name===a.branch))).map(a=>a.branch));
 if(!staff.length)h+='<div>尚未設定同事，請在下方「編輯對應」新增。</div>';
 else{
 h+=`<table><tr><th>同事</th><th class="n wrap">已回覆／負責</th>`+it.map(i=>`<th class="n wrap">${esc(i[2])}</th>`).join('')+`<th class="n wrap">平均</th><th class="n wrap">前期平均<div class="sub">${esc(pp)}</div></th></tr>`;
@@ -236,7 +275,7 @@ h+=`<details class="edit" id="editBox"${editOpen?' open':''}><summary>編輯對�
 staff.forEach(s=>{const set=mineOf(s);
 h+=`<details data-sid="${s.id}"${openSet.has(s.id)?' open':''}><summary>${esc(s.name)}${s.code?'（'+esc(s.code)+'）':''}<span class="sub">　負責 ${set.size} 個單位</span></summary>
 <div class="ops"><button data-act="rename" data-sid="${s.id}">改名／代號</button><button class="dang" data-act="del" data-sid="${s.id}">刪除同事</button></div>`;
-const bad=[...set].filter(b=>!known.has(b));
+const bad=assigns.filter(a=>a.staff_id===s.id&&!allUnits.some(u=>u.name===a.branch)).map(a=>a.branch);
 if(bad.length)h+=`<p class="err">名單外的單位（名稱可能不一致）：${bad.map(esc).join('、')}</p>`;
 Object.entries(g).forEach(([k,v])=>{h+=`<div class="grp"><b>${esc(k)}</b><br>`+v.map(n=>{
 const others=staff.filter(o=>o.id!==s.id&&assigns.some(a=>a.staff_id===o.id&&a.branch===n)).map(o=>o.code||o.name);

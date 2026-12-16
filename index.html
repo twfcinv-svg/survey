@@ -1385,6 +1385,10 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
     padding-top:12px;border-top:1px solid rgba(255,255,255,.4)}
   .confirm-branch-suffix{font-size:30px}
 }
+
+/* 兩階段單位選單 */
+.unit-pick{margin-bottom:0}
+select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:default}
 </style>
 </head>
 <body>
@@ -1441,8 +1445,16 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
       </div>
 
       <div>
-        <label for="branch">分公司／單位 <span class="req">*</span></label>
-        <select id="branch" required><option value="">載入中…</option></select>
+        <div class="grid unit-pick">
+          <div>
+            <label for="region">總公司／區部 <span class="req">*</span></label>
+            <select id="region" required><option value="">載入中…</option></select>
+          </div>
+          <div>
+            <label for="branch">分公司 <span class="req">*</span></label>
+            <select id="branch" required disabled><option value="">請先選擇總公司／區部</option></select>
+          </div>
+        </div>
         <div class="branchhint hidden" id="branchHint">✓ 此單位本季已填寫過；重新送出會覆蓋原內容。</div>
       </div>
 
@@ -1565,9 +1577,9 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 
     <div class="actions submit-row">
       <div class="verify" id="verifyBox">
-        <label for="branch2">再次選擇分公司／單位（二次確認） <span class="req">*</span></label>
+        <label for="branch2">再次選擇填寫單位（二次確認） <span class="req">*</span></label>
         <select id="branch2" required><option value="">載入中…</option></select>
-        <div class="verify-msg" id="verifyMsg" aria-live="polite">請選擇與上方相同的分公司／單位</div>
+        <div class="verify-msg" id="verifyMsg" aria-live="polite">請選擇與上方相同的單位</div>
       </div>
       <button class="primary" id="submitButton" type="submit">
         <span>送出</span>
@@ -1610,13 +1622,15 @@ try{
 const v=(await rpc('get_invite',{p_token:TOKEN}))[0];
 if(!v||!v.is_open)throw 0;
 s.replaceChildren(new Option(v.branch,v.branch));s.disabled=true;
+const unit=UNITS.find(x=>x.name===v.branch),reg=unit&&unit.kind==='分公司'?unit.parent:v.branch;
+$('region').replaceChildren(new Option(reg,reg));$('region').disabled=true;
 if(![...$('branch2').options].some(x=>x.value===v.branch))$('branch2').add(new Option(v.branch,v.branch));
 fixedPeriod=v.period;refreshDate();
 $('who').textContent=v.manager+' 您好，本連結僅供填寫「'+v.branch+'」，截止日 '+v.deadline+'。';
 const done=await rpc('list_submitted',{p_period:v.period});
 $('branchHint').classList.toggle('hidden',!done.some(x=>x.branch===v.branch));
 }catch(e){
-s.replaceChildren(new Option('無法確認身分',''));s.disabled=true;$('submitButton').disabled=true;
+s.replaceChildren(new Option('無法確認身分',''));s.disabled=true;$('region').disabled=true;$('submitButton').disabled=true;
 $('who').textContent='請使用投顧寄給您的專屬連結。若連結無法使用或已超過填答期限，請與投顧聯繫。';
 }
 }
@@ -1624,8 +1638,8 @@ function checkBranch(){
 const a=$('branch').value,b=$('branch2').value,m=$('verifyMsg'),box=$('verifyBox');
 const state=!a||!b?'':a===b?'ok':'bad';
 box.dataset.state=state;
-m.textContent=state==='ok'?'✓ 兩次選擇一致':state==='bad'?'✕ 與上方選擇的「'+a+'」不一致':'請選擇與上方相同的分公司／單位';
-['branch','branch2'].forEach(id=>{const s=$(id);s.classList.toggle('is-done',!!s.selectedOptions[0]?.classList.contains('done'))});
+m.textContent=state==='ok'?'✓ 兩次選擇一致':state==='bad'?'✕ 與上方選擇的「'+a+'」不一致':'請選擇與上方相同的單位';
+['region','branch','branch2'].forEach(id=>{const s=$(id);s.classList.toggle('is-done',!!s.selectedOptions[0]?.classList.contains('done'))});
 }
 function showMismatch(a,b){
 const box=$('mismatchBody');box.replaceChildren();
@@ -1702,19 +1716,38 @@ function setSig(m){sigMode=m;$('sigDraw').classList.toggle('hidden',m!=='draw');
 $('sigDrawBtn').classList.toggle('primary',m==='draw');$('sigTypeBtn').classList.toggle('primary',m==='type');
 }
 $('sigDrawBtn').onclick=()=>setSig('draw');$('sigTypeBtn').onclick=()=>setSig('type');
-const FB=[['總公司單位','經紀商品部','數位金融部'],['區部','北一區部','北二區部','北三區部','北四區部','桃竹區部','中一區部','中二區部','南一區部','南二區部'],['分公司','台北','仁愛','南港','內湖','木柵','新店','建國','敦南','南京','陽明','基隆','宜蘭','羅東','花蓮','板橋','新板','三重','新莊','永和','樹林','三峽','桃園','八德','中壢','青埔','新竹','竹科','竹北','竹東','頭份','苗栗','豐原','台中','公益','南屯','彰化','和美','員林','南員林','二林','斗六','虎尾','北港','嘉義','台南','永康','新營','高雄','七賢','左營','港都','岡山','屏東','台東']];
-(async()=>{const s=$('branch');let u;
-try{const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/list_units',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:'{}'});
-if(!r.ok)throw 0;u=await r.json();if(!u.length)throw 0}catch(e){u=FB.flatMap(g=>g.slice(1).map(n=>({kind:g[0],name:n})))}
-const done=new Set();
-try{const r2=await fetch(SUPABASE_URL+'/rest/v1/rpc/list_submitted',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},body:JSON.stringify({p_period:currentPeriod()})});
-if(r2.ok)(await r2.json()).forEach(x=>done.add(x.branch))}catch(e){}
-const g=k=>{const x=u.filter(i=>i.kind===k);return x.length?'<optgroup label="'+k+'">'+x.map(i=>'<option value="'+i.name+'"'+(done.has(i.name)?' class="done">✓ ':'>')+i.name+(done.has(i.name)?'　已填寫':'')+'</option>').join('')+'</optgroup>':''};
-s.innerHTML='<option value="">請選擇</option>'+g('總公司單位')+g('區部')+g('分公司');
-window.__done=done;
-$('branch2').innerHTML=s.innerHTML;
-s.addEventListener('change',()=>{$('branchHint').classList.toggle('hidden',!done.has(s.value));checkBranch()});
+let UNITS=[];
+const doneUnits=new Set();
+function unitOption(value,text){
+const o=new Option(text,value);
+if(doneUnits.has(value)){o.textContent='✓ '+text+'　已填寫';o.className='done'}
+return o;
+}
+function group(label,options){const g=document.createElement('optgroup');g.label=label;g.append(...options);return g}
+function fillBranches(){
+const r=$('region').value,unit=UNITS.find(x=>x.name===r),s=$('branch'),s2=$('branch2');
+const list=()=>{
+if(!unit)return [new Option('請先選擇總公司／區部','')];
+if(unit.kind!=='區部')return [unitOption(r,r+'（無分公司，直接填寫）')];
+return [new Option('請選擇',''),unitOption(r,r+'（區部填寫）'),...UNITS.filter(x=>x.kind==='分公司'&&x.parent===r).map(x=>unitOption(x.name,x.name))];
+};
+s.replaceChildren(...list());s2.replaceChildren(...list());
+s.disabled=!unit||unit.kind!=='區部';
+$('branchHint').classList.toggle('hidden',!doneUnits.has(s.value));
+checkBranch();
+}
+(async()=>{
+const region=$('region');
+try{UNITS=await rpc('list_units',{});if(!UNITS.length)throw 0}catch(e){
+region.replaceChildren(new Option('單位名單載入失敗，請重新整理',''));$('submitButton').disabled=true;return}
+try{(await rpc('list_submitted',{p_period:currentPeriod()})).forEach(x=>doneUnits.add(x.branch))}catch(e){}
+region.replaceChildren(new Option('請選擇',''),
+group('總公司',UNITS.filter(x=>x.kind==='總公司單位').map(x=>unitOption(x.name,x.name))),
+group('區部',UNITS.filter(x=>x.kind==='區部').map(x=>new Option(x.name,x.name))));
+region.addEventListener('change',()=>{fillBranches();$('branch').dispatchEvent(new Event('input',{bubbles:true}))});
+$('branch').addEventListener('change',()=>{$('branchHint').classList.toggle('hidden',!doneUnits.has($('branch').value));checkBranch()});
 $('branch2').addEventListener('change',checkBranch);
+fillBranches();
 initInvite();
 })();
 const questions=[
@@ -1864,8 +1897,8 @@ const errors=[];
 const b1=$('branch').value,b2=$('branch2').value;
 checkBranch();
 if(b1&&b2&&b1!==b2){showMismatch(b1,b2);return}
-if(!b1)errors.push('請填寫分公司／單位。');
-if(!b2)errors.push('請在送出按鈕旁再次選擇分公司／單位。');
+if(!b1)errors.push($('region').value?'請選擇分公司（區部主管請選「區部填寫」）。':'請選擇總公司／區部。');
+if(!b2)errors.push('請在送出按鈕旁再次選擇填寫單位。');
 if(sigMode==='draw'&&!sigDirty)errors.push('請簽名，或改用「打字簽名」。');
 if(sigMode==='type'&&!$('sigText').value.trim())errors.push('請輸入打字簽名。');
 questions.forEach(q=>{
