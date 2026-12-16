@@ -1357,6 +1357,34 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 .submit-row .verify{text-align:center;width:100%;max-width:none;margin:0 auto}
 .submit-row .verify select{text-align:center;text-align-last:center}
 }
+
+/* 類別下方的灰色說明文字獨立一行 */
+.rdetail{display:block;margin:2px 0 0;line-height:1.5}
+
+/* 簽名區：填滿版面 */
+.sig-header .sigtabs{margin:0}
+.sig-pad-wrap,#sigType{max-width:none}
+#sigCanvas{box-sizing:border-box;width:100%;max-width:none;height:230px;
+  background:linear-gradient(#c3d6e2,#c3d6e2) center 76%/calc(100% - 48px) 1.5px no-repeat #fff}
+#sigType:not(.hidden){box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;min-height:302px;
+  background:#f8fbfd;border:1px solid #dce8f0;border-radius:14px;padding:14px}
+#sigType input{height:100px;text-align:center;font-size:34px;letter-spacing:6px;background:#fff}
+#sigType input::placeholder{font-size:17px;letter-spacing:1px;font-weight:500}
+
+@media(max-width:600px){
+  .sig-header .sigtabs{display:flex;width:100%}
+  .sigtabs button{flex:1}
+  .sig-pad-wrap{padding:10px}
+  #sigCanvas{height:220px}
+  #sigType:not(.hidden){min-height:284px;padding:10px}
+  /* 送出前確認框：上下排列，單位名稱不換行 */
+  .confirm-branch-box{flex-direction:column;align-items:stretch;gap:12px;padding:14px}
+  .confirm-branch-label{font-size:15px}
+  .confirm-branch-sub{font-size:12.5px}
+  .confirm-branch-name{justify-content:center;white-space:nowrap;text-align:center;font-size:30px;gap:8px;
+    padding-top:12px;border-top:1px solid rgba(255,255,255,.4)}
+  .confirm-branch-suffix{font-size:30px}
+}
 </style>
 </head>
 <body>
@@ -1506,10 +1534,10 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
       <div class="sig-section">
         <div class="sig-header">
           <label>主管簽名 <span class="req">*</span><span class="sighint">　簽名可選擇手寫或打字。</span></label>
-        </div>
         <div class="sigtabs" role="tablist">
           <button type="button" id="sigDrawBtn" class="primary">手寫簽名</button>
           <button type="button" id="sigTypeBtn">打字簽名</button>
+        </div>
         </div>
         <div id="sigDraw" class="sig-pad-wrap">
           <canvas id="sigCanvas" width="600" height="400"></canvas>
@@ -1646,8 +1674,16 @@ if(!r.ok)throw new Error('HTTP '+r.status);
 const $=id=>document.getElementById(id);
 let sigMode='draw',sigDirty=false,drawing=false;
 const cv=$('sigCanvas'),cx=cv.getContext('2d');
-cx.lineWidth=3.5;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#173d56';
-const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+function penStyle(){cx.lineWidth=4.5;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#173d56'}
+function sizeSig(){
+const w=cv.clientWidth*2,h=cv.clientHeight*2;
+if(!w||!h||(cv.width===w&&cv.height===h))return;
+const old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;old.getContext('2d').drawImage(cv,0,0);
+cv.width=w;cv.height=h;penStyle();
+if(sigDirty){const k=Math.min(1,w/old.width,h/old.height);cx.drawImage(old,0,0,old.width*k,old.height*k)}
+}
+penStyle();new ResizeObserver(sizeSig).observe(cv);
+const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left-cv.clientLeft)*cv.width/cv.clientWidth,(e.clientY-r.top-cv.clientTop)*cv.height/cv.clientHeight]};
 cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();sigDirty=true;e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);cx.lineTo(x,y);cx.stroke()});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drawing=false}));
@@ -1792,11 +1828,11 @@ output.replaceChildren();
 const info=element('div',undefined,'infoline');
 addRow(info,'調查期間',submitted.period);
 addRow(info,'分公司／單位',submitted.branch);
+addRow(info,'送出日期',today().replace(/-/g,'/'));
 output.append(info);
 const sr=element('div',undefined,'row sigrow');sr.append(element('span','主管簽名'));
 if(submitted.sigType==='draw'){const im=document.createElement('img');im.src=submitted.signature;im.alt='主管簽名';im.style.cssText='height:40px;max-width:55%';sr.append(im)}
 else sr.append(element('strong',submitted.signature));
-output.append(element('p','送出日期：'+today().replace(/-/g,'/'),'muted ts1'));
 if(editCount>0){
 output.append(element('p','已修改 '+editCount+' 次，下方為最新內容。','muted'));
 }
