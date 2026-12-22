@@ -1389,11 +1389,25 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 /* 兩階段單位選單 */
 .unit-pick{margin-bottom:0}
 select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:default}
-/* 簽名預覽與轉向 */
-.sig-prev{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 10px;background:#fff;border:1px solid #dce8f0;border-radius:10px;flex-wrap:wrap}
-.sig-prev .lbl{font-size:12.5px;color:#688291;flex:1 1 100%}
-.sig-prev img{flex:1 1 0;min-width:80px;max-height:54px;object-fit:contain;object-position:left}
-.sig-prev button{padding:6px 9px;font-size:12.5px;white-space:nowrap}
+/* 手機：點擊後簽名板滿版 */
+.sig-fbar,.sig-open,.sig-thumb,#sigDone{display:none}
+.sig-open{width:100%;padding:34px 12px;font-size:17px;font-weight:700;color:#0a6aa1;background:#fff;border:1.5px dashed #9fc3d8;border-radius:12px}
+.sig-mobile:not(.sig-full):not(.has-sig) .sig-open{display:block}
+.sig-mobile:not(.sig-full).has-sig .sig-thumb{display:flex}
+.sig-thumb{align-items:center;gap:10px;background:#fff;border:1px solid #dce8f0;border-radius:12px;padding:8px 10px}
+.sig-thumb img{flex:1 1 0;min-width:0;max-height:90px;object-fit:contain;object-position:left}
+.sig-thumb button{padding:8px 12px;font-size:13px;white-space:nowrap}
+.sig-mobile:not(.sig-full) #sigCanvas,.sig-mobile:not(.sig-full) .sig-tools{display:none}
+#sigDraw.sig-full{position:fixed;inset:0;z-index:3000;height:100vh;height:100dvh;margin:0;max-width:none;border:0;border-radius:0;background:#fff;
+  display:flex;flex-direction:column;gap:10px;box-sizing:border-box;
+  padding:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))}
+#sigDraw.sig-full .sig-fbar{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:#0b2b45}
+#sigDraw.sig-full .sig-fbar button{padding:7px 14px}
+#sigDraw.sig-full #sigCanvas{flex:1 1 0;min-height:0;height:auto;width:100%}
+#sigDraw.sig-full .sig-tools{display:flex;gap:10px}
+#sigDraw.sig-full .sig-tools .muted{display:none}
+#sigDraw.sig-full .sig-tools button{flex:1;padding:13px;font-size:16px}
+#sigDraw.sig-full #sigDone{display:block}
 </style>
 </head>
 <body>
@@ -1557,16 +1571,14 @@ select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:d
         </div>
         </div>
         <div id="sigDraw" class="sig-pad-wrap">
+          <div class="sig-fbar"><b>請在下方空白處簽名</b><button type="button" id="sigCancel">取消</button></div>
+          <button type="button" id="sigOpen" class="sig-open">✍ 點此開始簽名</button>
+          <div id="sigThumb" class="sig-thumb"><img id="sigThumbImg" alt="已簽名"><button type="button" id="sigRedo">重新簽名</button></div>
           <canvas id="sigCanvas" width="600" height="400"></canvas>
           <div class="sig-tools">
             <span class="muted">請用手指或滑鼠在框內簽名</span>
             <button type="button" id="sigClear">清除重寫</button>
-          </div>
-          <div id="sigPrev" class="sig-prev hidden">
-            <span class="lbl" id="sigPrevNote"></span>
-            <img id="sigPrevImg" alt="簽名預覽">
-            <button type="button" id="sigRotL">↶ 左轉</button>
-            <button type="button" id="sigRotR">右轉 ↷</button>
+            <button type="button" id="sigDone" class="primary">完成簽名</button>
           </div>
         </div>
         <div id="sigType" class="hidden">
@@ -1697,7 +1709,7 @@ body:JSON.stringify({p_period:d.period,p_branch:d.branch,p_manager:d.manager,p_s
 if(!r.ok)throw new Error('HTTP '+r.status);
 }
 const $=id=>document.getElementById(id);
-let sigMode='draw',sigDirty=false,drawing=false,sigPts=[],sigManual=0;
+let sigMode='draw',sigDirty=false,drawing=false,sigPts=[],sigImg=null;
 const cv=$('sigCanvas'),cx=cv.getContext('2d');
 function penStyle(){cx.lineWidth=4.5;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#173d56'}
 function sizeSig(){
@@ -1709,10 +1721,10 @@ if(sigDirty){const k=Math.min(1,w/old.width,h/old.height);cx.drawImage(old,0,0,o
 }
 penStyle();new ResizeObserver(sizeSig).observe(cv);
 const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left-cv.clientLeft)*cv.width/cv.clientWidth,(e.clientY-r.top-cv.clientTop)*cv.height/cv.clientHeight]};
-cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);sigPts.push([x,y]);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();sigDirty=true;e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);sigPts.push([x,y]);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();sigDirty=true;sigImg=null;e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);sigPts.push([x,y]);cx.lineTo(x,y);cx.stroke()});
-['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(drawing){drawing=false;updatePrev()}}));
-$('sigClear').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;sigPts=[];sigManual=0;updatePrev()};
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drawing=false}));
+$('sigClear').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;sigPts=[];sigImg=null;showThumb()};
 /* 依書寫方向判斷簽名是否被橫放書寫：回傳需旋轉的角度（0／90／-90） */
 function autoRot(){
 const n=sigPts.length;if(n<12)return 0;
@@ -1725,27 +1737,39 @@ if(Math.abs(dy)<Math.abs(dx))return 0;
 return dy>0?-90:90;
 }
 function trimSig(){
+if(sigImg)return sigImg;
 const w=cv.width,h=cv.height,d=cx.getImageData(0,0,w,h).data;
 let x0=w,y0=h,x1=0,y1=0;
 for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
 if(x1<x0)return cv.toDataURL('image/png');
 const pad=8;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
-const sw=x1-x0+1,sh=y1-y0+1,rot=(((autoRot()+sigManual)%360)+360)%360,turn=rot===90||rot===270;
+const sw=x1-x0+1,sh=y1-y0+1,rot=((autoRot()%360)+360)%360,turn=rot===90||rot===270;
 const rw=turn?sh:sw,rh=turn?sw:sh,k=Math.min(1,360/rw);
 const c=document.createElement('canvas');c.width=Math.max(1,Math.round(rw*k));c.height=Math.max(1,Math.round(rh*k));
 const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(rot*Math.PI/180);g.scale(k,k);
 g.drawImage(cv,x0,y0,sw,sh,-sw/2,-sh/2,sw,sh);
 return c.toDataURL('image/png')}
-function updatePrev(){
-const box=$('sigPrev');
-if(!sigDirty){box.classList.add('hidden');return}
-$('sigPrevImg').src=trimSig();
-const a=autoRot();
-$('sigPrevNote').textContent=a?'已依書寫方向自動轉正。送出後的簽名如下，方向不對可再旋轉：':'送出後的簽名如下，方向不對可旋轉：';
-box.classList.remove('hidden');
+const sigReady=()=>!!sigImg||sigDirty;
+const sigWrap=$('sigDraw'),mobMQ=matchMedia('(max-width:600px), (pointer:coarse) and (max-width:900px)');
+function showThumb(){
+const has=!!sigImg;
+sigWrap.classList.toggle('has-sig',has);
+if(has)$('sigThumbImg').src=sigImg;
+document.dispatchEvent(new Event('input'));
 }
-$('sigRotL').onclick=()=>{sigManual-=90;updatePrev()};
-$('sigRotR').onclick=()=>{sigManual+=90;updatePrev()};
+function applyMode(){if(sigWrap.classList.contains('sig-full'))return;sigWrap.classList.toggle('sig-mobile',mobMQ.matches);showThumb()}
+function openFull(){
+cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;sigPts=[];
+sigWrap.classList.add('sig-full');document.documentElement.style.overflow='hidden';showThumb();
+}
+function closeFull(){sigWrap.classList.remove('sig-full');document.documentElement.style.overflow='';showThumb()}
+$('sigOpen').onclick=openFull;$('sigRedo').onclick=openFull;
+$('sigCancel').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;sigPts=[];closeFull()};
+$('sigDone').onclick=()=>{
+if(!sigDirty){$('sigDone').textContent='請先簽名';setTimeout(()=>$('sigDone').textContent='完成簽名',1400);return}
+sigImg=trimSig();closeFull();
+};
+mobMQ.addEventListener('change',applyMode);applyMode();
 function setSig(m){sigMode=m;$('sigDraw').classList.toggle('hidden',m!=='draw');$('sigType').classList.toggle('hidden',m!=='type');
 $('sigDrawBtn').classList.toggle('primary',m==='draw');$('sigTypeBtn').classList.toggle('primary',m==='type');
 }
@@ -1933,7 +1957,7 @@ checkBranch();
 if(b1&&b2&&b1!==b2){showMismatch(b1,b2);return}
 if(!b1)errors.push($('region').value?'請選擇分公司（區部主管請選「區部填寫」）。':'請選擇總公司／區部。');
 if(!b2)errors.push('請在送出按鈕旁再次選擇填寫單位。');
-if(sigMode==='draw'&&!sigDirty)errors.push('請簽名，或改用「打字簽名」。');
+if(sigMode==='draw'&&!sigReady())errors.push('請簽名，或改用「打字簽名」。');
 if(sigMode==='type'&&!$('sigText').value.trim())errors.push('請輸入打字簽名。');
 questions.forEach(q=>{
 const input=$(q.id),value=input.value,n=Number(value);
@@ -1986,7 +2010,7 @@ const valid=id=>{const v=$(id).value,n=Number(v);return v!==''&&Number.isInteger
 function upd(){
 const a=questions.filter(q=>q.group==='A'&&valid(q.id)).length,b=questions.filter(q=>q.group==='B'&&valid(q.id)).length;
 const b1=!!$('branch').value,b2=b1&&$('branch2').value===$('branch').value;
-const sig=sigMode==='draw'?sigDirty:!!$('sigText').value.trim(),cs=$('consent').checked;
+const sig=sigMode==='draw'?sigReady():!!$('sigText').value.trim(),cs=$('consent').checked;
 const items=[['個業服務部',a+'/4',a===4],['產業研究部',b+'/2',b===2],['分公司選擇',b1?'✓':'—',b1],['二次確認',b2?'✓':'—',b2],['確認與簽名',(cs&&sig)?'✓':(cs||sig?'1/2':'—'),cs&&sig]];
 const got=a+b+(b1?1:0)+(b2?1:0)+(cs?1:0)+(sig?1:0),tot=10,p=got/tot,done=got===tot;
 if(!t0&&(got>0))t0=Date.now();
