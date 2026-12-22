@@ -16,7 +16,7 @@
   --fubon-teal:#007A78;
   --ink:#143247;
   --ink-sub:#526d7e;
-  --ink-muted:#566f80;
+  --ink-muted:#768e9e;
   --line:#dde7ee;
   --line-soft:#e9f0f5;
   --bg:#f2f6f9;
@@ -1365,7 +1365,7 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 .sig-header .sigtabs{margin:0}
 .sig-pad-wrap,#sigType{max-width:none}
 #sigCanvas{box-sizing:border-box;width:100%;max-width:none;height:230px;
-  background:linear-gradient(#c3d6e2,#c3d6e2) center 76%/calc(100% - 48px) 1.5px no-repeat #fff}
+  background:#fff}
 #sigType:not(.hidden){box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;min-height:302px;
   background:#f8fbfd;border:1px solid #dce8f0;border-radius:14px;padding:14px}
 #sigType input{height:100px;text-align:center;font-size:34px;letter-spacing:6px;background:#fff}
@@ -1389,18 +1389,12 @@ select.is-done{color:#a84a00;background-color:#fff4df;border-color:#f0a64a}
 /* 兩階段單位選單 */
 .unit-pick{margin-bottom:0}
 select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:default}
-
-#confirmBody{max-height:58vh;max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
-.cf-title{margin:14px 0 6px;font-size:14px;font-weight:800;color:var(--navy)}
-#sigFull{box-sizing:border-box;width:100vw;max-width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;padding:14px 14px calc(18px + env(safe-area-inset-bottom));touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#sigFull[open]{display:flex;flex-direction:column;gap:12px}
-#sigBig{flex:1;min-height:0;width:100%;border:2px dashed #9cb8c9;border-radius:12px;background:#fff;touch-action:none}
-.sf-bar{display:flex;gap:10px}.sf-bar button{flex:1;padding:14px 8px;font-weight:700}
-@media(pointer:coarse){#sigCanvas{touch-action:auto;cursor:pointer}#sigClear{padding:11px 18px;font-size:14px}}
-.flash{outline:3px solid #d94832!important;outline-offset:3px}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:auto;z-index:60;background:#a63423;color:#fff;padding:12px 16px;border-radius:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
-.cf-dept{margin:18px 0 0;padding:6px 12px;border-radius:8px;background:#e8f2f9;color:var(--navy);font-size:15.5px}
-.cf-dept~.cf-dept{background:#e5f4f0}
+/* 手機橫放：簽名框降低高度，整個簽名區看得到 */
+@media(orientation:landscape) and (max-height:520px){
+  #sigCanvas{height:150px}
+  #sigType:not(.hidden){min-height:222px}
+  #sigType input{height:70px}
+}
 </style>
 </head>
 <body>
@@ -1467,7 +1461,7 @@ select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:d
             <select id="branch" required disabled><option value="">請先選擇總公司／區部</option></select>
           </div>
         </div>
-        <div class="branchhint hidden" id="branchHint">✓ 此單位本期已填寫過；重新送出會覆蓋原內容。</div>
+        <div class="branchhint hidden" id="branchHint">✓ 此單位本季已填寫過；重新送出會覆蓋原內容。</div>
       </div>
 
       <p class="muted" id="who" style="margin:12px 0 0"></p>
@@ -1549,7 +1543,7 @@ select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:d
 
     <section class="card">
       <div class="card-head">
-        <h2><span class="num">03</span>內容確認與簽名</h2>
+        <h2><span class="num">05</span>內容確認與簽名</h2>
       </div>
       <label class="consent-box">
         <input id="consent" type="checkbox" required>
@@ -1566,7 +1560,7 @@ select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:d
         <div id="sigDraw" class="sig-pad-wrap">
           <canvas id="sigCanvas" width="600" height="400"></canvas>
           <div class="sig-tools">
-            <span class="muted" id="sigTip">請用手指或滑鼠在框內簽名</span>
+            <span class="muted">請用手指或滑鼠在框內簽名</span>
             <button type="button" id="sigClear">清除重寫</button>
           </div>
         </div>
@@ -1615,16 +1609,6 @@ select:disabled{opacity:1;color:var(--ink-sub);background-color:#f1f5f8;cursor:d
   </div>
 
   </main>
-<div id="toast" class="hidden" role="status"></div>
-<dialog id="sigFull" aria-label="手寫簽名">
-  <strong>請在框內簽名（手機橫放空間更大）</strong>
-  <canvas id="sigBig"></canvas>
-  <div class="sf-bar">
-    <button type="button" id="sfCancel">取消</button>
-    <button type="button" id="sfClear">清除</button>
-    <button type="button" class="primary" id="sfDone">完成簽名</button>
-  </div>
-</dialog>
 <script>
 const SUPABASE_URL='https://youxzbhcfcfkqprpbukd.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlvdXh6YmhjZmNma3FwcnBidWtkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2OTM4NzMsImV4cCI6MjExMjI2OTg3M30.-EVKaFPMdhbBBr-X92BAT53XkPbOZ2m7hNuvQ6GJQ_c';
@@ -1692,26 +1676,13 @@ if(rawName.endsWith('部')){
 }
 branchCard.append(left,right);
 box.append(branchCard);
-[['A','個業服務部'],['B','產業研究部']].forEach(([g,n])=>{
-box.append(element('h3',n,'cf-dept'));
-questions.filter(q=>q.group===g).forEach(q=>addRow(box,q.name,d.scores[q.id]+' 分'));
-box.append(element('p','改善建議','cf-title'),element('div',d.feedback[g]||'未填寫','answer'));
-});
-const dl=$('confirmBox');dl.showModal();box.scrollTop=0;
+questions.forEach(q=>addRow(box,q.name,d.scores[q.id]+' 分'));
+const dl=$('confirmBox');dl.showModal();
 return new Promise(res=>{
 const end=v=>{dl.close();res(v)};
 $('okBtn').onclick=()=>end(true);$('backBtn').onclick=()=>end(false);
 dl.oncancel=()=>res(false);
 });
-}
-let toastTimer;
-function goTo(el,msg){
-const box=el.id==='consent'?el.closest('label'):el;
-box.scrollIntoView({behavior:'smooth',block:'center'});
-el.focus({preventScroll:true});
-box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),2500);
-const t=$('toast');t.textContent=msg;t.classList.remove('hidden');
-clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),4000);
 }
 async function save(d){
 if(TOKEN){await rpc('submit_survey_token',{p_token:TOKEN,p_sig_type:d.sigType,p_signature:d.signature,p_scores:d.scores,p_feedback:d.feedback});return}
@@ -1729,60 +1700,14 @@ const w=cv.clientWidth*2,h=cv.clientHeight*2;
 if(!w||!h||(cv.width===w&&cv.height===h))return;
 const old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;old.getContext('2d').drawImage(cv,0,0);
 cv.width=w;cv.height=h;penStyle();
-if(sigDirty){const k=Math.min(1,w/old.width,h/old.height);cx.drawImage(old,0,0,old.width*k,old.height*k)}
+if(sigDirty&&old.width&&old.height){const k=Math.min(w/old.width,h/old.height),dw=old.width*k,dh=old.height*k;cx.drawImage(old,(w-dw)/2,(h-dh)/2,dw,dh)}
 }
 penStyle();new ResizeObserver(sizeSig).observe(cv);
-const touchUI=matchMedia('(pointer:coarse)').matches;
-function bindPad(c,g,enabled,onInk){
-let id=null;
-const pos=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left-c.clientLeft)*c.width/c.clientWidth,(e.clientY-r.top-c.clientTop)*c.height/c.clientHeight]};
-c.addEventListener('pointerdown',e=>{if(!enabled||id!==null)return;id=e.pointerId;c.setPointerCapture(id);const [x,y]=pos(e);g.beginPath();g.moveTo(x,y);g.lineTo(x+.1,y+.1);g.stroke();onInk();e.preventDefault()});
-c.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const [x,y]=pos(e);g.lineTo(x,y);g.stroke()});
-['pointerup','pointercancel','lostpointercapture'].forEach(t=>c.addEventListener(t,e=>{if(e.pointerId===id)id=null}));
-}
-bindPad(cv,cx,!touchUI,()=>{sigDirty=true});
-
-/* 手機：全螢幕簽名板 */
-const big=$('sigBig'),bx=big.getContext('2d'),full=$('sigFull');
-let bigDirty=false;
-function bigPen(){bx.lineWidth=4.5;bx.lineCap='round';bx.lineJoin='round';bx.strokeStyle='#173d56'}
-function sizeBig(){
-const w=big.clientWidth*2,h=big.clientHeight*2;
-if(!w||!h||(big.width===w&&big.height===h))return;
-const old=document.createElement('canvas');old.width=big.width;old.height=big.height;old.getContext('2d').drawImage(big,0,0);
-big.width=w;big.height=h;bigPen();
-if(bigDirty){const k=Math.min(1,w/old.width,h/old.height);bx.drawImage(old,0,0,old.width*k,old.height*k)}
-}
-new ResizeObserver(sizeBig).observe(big);
-bindPad(big,bx,true,()=>{bigDirty=true});
-const clearBig=()=>{bx.clearRect(0,0,big.width,big.height);bigDirty=false};
-full.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-if(touchUI){
-$('sigTip').textContent='點一下框框開始簽名';
-cv.addEventListener('click',()=>{full.showModal();sizeBig();clearBig()});
-}
-$('sfCancel').onclick=()=>full.close();
-$('sfClear').onclick=clearBig;
-$('sfDone').onclick=()=>{
-if(bigDirty){
-const w=big.width,h=big.height,d=bx.getImageData(0,0,w,h).data;
-let x0=w,y0=h,x1=0,y1=0;
-for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>10){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-const sw=x1-x0+1,sh=y1-y0+1,k=Math.min(1,(cv.width-32)/sw,(cv.height-32)/sh);
-cx.clearRect(0,0,cv.width,cv.height);
-cx.drawImage(big,x0,y0,sw,sh,(cv.width-sw*k)/2,(cv.height-sh*k)/2,sw*k,sh*k);
-sigDirty=true;
-}
-full.close();
-};
-/* 清除需按兩次，避免誤觸 */
-let clearTimer=null;
-$('sigClear').onclick=()=>{
-const btn=$('sigClear'),reset=()=>{clearTimeout(clearTimer);clearTimer=null;btn.textContent='清除重寫'};
-if(!sigDirty)return reset();
-if(!clearTimer){btn.textContent='再按一次清除';clearTimer=setTimeout(reset,3000);return}
-reset();cx.clearRect(0,0,cv.width,cv.height);sigDirty=false;
-};
+const pos=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left-cv.clientLeft)*cv.width/cv.clientWidth,(e.clientY-r.top-cv.clientTop)*cv.height/cv.clientHeight]};
+cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();sigDirty=true;e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);cx.lineTo(x,y);cx.stroke()});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{drawing=false}));
+$('sigClear').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sigDirty=false};
 function trimSig(){
 const w=cv.width,h=cv.height,d=cx.getImageData(0,0,w,h).data;
 let x0=w,y0=h,x1=0,y1=0;
@@ -1865,9 +1790,7 @@ return node;
 }
 function currentPeriod(){
 const [y,m]=today().split('-').map(Number);
-let q=Math.floor((m-1)/3),year=y;if(!q){q=4;year--}
-if(year<2026||(year===2026&&q<4)){year=2026;q=4} // 首期為 2026 年第四季
-return year+' 年第'+'一二三四'[q-1]+'季';
+return y+' 年第'+['一','二','三','四'][Math.floor((m-1)/3)]+'季';
 }
 function refreshDate(){
 $('dateText').textContent=today();
@@ -1976,34 +1899,32 @@ $('survey').addEventListener('submit',async event=>{
 event.preventDefault();
 refreshDate();
 updateRequirements();
-let errors=[];
-const miss=[],fail=(el,msg)=>miss.push({el,msg});
+const errors=[];
 const b1=$('branch').value,b2=$('branch2').value;
 checkBranch();
 if(b1&&b2&&b1!==b2){showMismatch(b1,b2);return}
-if(!b1)fail($($('region').value?'branch':'region'),$('region').value?'請選擇分公司（區部主管請選「區部填寫」）。':'請選擇總公司／區部。');
-if(!b2)fail($('branch2'),'請在送出按鈕旁再次選擇填寫單位。');
-if(sigMode==='draw'&&!sigDirty)fail(cv,'請簽名，或改用「打字簽名」。');
-if(sigMode==='type'&&!$('sigText').value.trim())fail($('sigText'),'請輸入打字簽名。');
+if(!b1)errors.push($('region').value?'請選擇分公司（區部主管請選「區部填寫」）。':'請選擇總公司／區部。');
+if(!b2)errors.push('請在送出按鈕旁再次選擇填寫單位。');
+if(sigMode==='draw'&&!sigDirty)errors.push('請簽名，或改用「打字簽名」。');
+if(sigMode==='type'&&!$('sigText').value.trim())errors.push('請輸入打字簽名。');
 questions.forEach(q=>{
 const input=$(q.id),value=input.value,n=Number(value);
 const invalid=value===''||!Number.isInteger(n)||n<0||n>100;
 input.setAttribute('aria-invalid',String(invalid));const qrow=$('qrow_'+q.id);if(qrow)qrow.classList.toggle('is-invalid',invalid);
-if(invalid)fail(input,q.name+'：請填寫 0～100 的整數。');
+if(invalid)errors.push(q.name+'：請填寫 0～100 的整數。');
 });
 ['A','B'].forEach(group=>{
 const field=$('feedback'+group);
-if(field.required&&!field.value.trim()){
-fail(field,'請填寫'+(group==='A'?'個業服務部':'產業研究部')+'須改善事項。');
+if(field.required&&(field.value.trim().length<10||/^(.)\1*$/.test(field.value.trim()))){
+errors.push('請填寫'+(group==='A'?'個業服務部':'產業研究部')+'須改善事項（至少 10 個字）。');
 }
 });
-if(!$('consent').checked)fail($('consent'),'請勾選內容確認。');
-miss.sort((x,y)=>x.el.compareDocumentPosition(y.el)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
-errors=miss.map(x=>x.msg);
+if(!$('consent').checked)errors.push('請勾選內容確認。');
 if(errors.length){
 $('error').textContent=errors.join('\n');
 $('error').classList.remove('hidden');
-goTo(miss[0].el,'還有 '+miss.length+' 項未完成：'+miss[0].msg);
+$('error').focus({preventScroll:true});
+$('error').scrollIntoView({behavior:'smooth',block:'center'});
 return;
 }
 $('error').classList.add('hidden');
@@ -2027,29 +1948,8 @@ btn.disabled=false;
 if(firstTime)editCount++;else firstTime=timestamp();
 lastTime=timestamp();
 submitted=draft;
-try{localStorage.removeItem(draftKey())}catch(e){}
 showSummary();
 });
-
-/* 草稿暫存（不存簽名） */
-function draftKey(){return 'survey-draft|'+currentPeriod()+'|'+(TOKEN||'')}
-(()=>{
-const ids=[...questions.map(q=>q.id),'feedbackA','feedbackB'];
-let old=null;try{old=JSON.parse(localStorage.getItem(draftKey()))}catch(e){}
-const keep=()=>{if(old||!ids.some(i=>$(i).value))return;
-try{localStorage.setItem(draftKey(),JSON.stringify({region:$('region').value,branch:$('branch').value,v:ids.map(i=>$(i).value)}))}catch(e){}};
-['input','change'].forEach(t=>$('survey').addEventListener(t,keep));
-if(!old)return;
-const bar=element('div',undefined,'card');
-bar.append(element('p','有一份尚未送出的草稿'+(old.branch?'（'+old.branch+'）':'')+'，要載入嗎？'));
-const yes=element('button','載入草稿','primary'),no=element('button','捨棄');yes.type=no.type='button';no.style.marginLeft='10px';
-yes.onclick=()=>{
-[['region',old.region],['branch',old.branch]].forEach(([i,v])=>{const e=$(i);if(v&&!e.disabled){e.value=v;e.dispatchEvent(new Event('change'))}});
-ids.forEach((i,n)=>{$(i).value=old.v[n];$(i).dispatchEvent(new Event('input',{bubbles:true}))});
-old=null;bar.remove()};
-no.onclick=()=>{try{localStorage.removeItem(draftKey())}catch(e){}old=null;bar.remove()};
-bar.append(yes,no);$('survey').prepend(bar);
-})();
 
 /* 填表進度小幫手（只在畫面顯示，不影響送出內容） */
 (()=>{

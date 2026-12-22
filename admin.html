@@ -105,6 +105,12 @@ body.measuring #printAll{display:block;position:absolute;left:-10000px;top:0}
 #unitBox .addrow input{flex:1 1 220px}
 #unitBox table{width:100%}
 @media(max-width:600px){#unitBox .addrow>*{flex:1 1 100%;width:100%}#unitBox th,#unitBox td{padding:6px 4px}}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;font-weight:400}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:'▸';color:#688291;font-size:15px;transition:transform .15s}
+.fold[open]>summary::before{transform:rotate(90deg)}
+.fold>summary h2{margin:0;flex:1}
+.fold[open]>summary{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -141,7 +147,7 @@ const pkey=p=>{const m=/(\d+) 年第(.)季/.exec(p);return m?m[1]*10+(QN[m[2]]||
 const prevPeriod=p=>{const m=/(\d+) 年第(.)季/.exec(p);if(!m)return '';let y=+m[1],q=QN[m[2]]-1;if(!q){y--;q=4}return y+' 年第'+'一二三四'[q-1]+'季'};
 const dAvg=(r,d)=>avg(d.items.map(i=>r.scores[i[0]]));
 const prevAvg=(branch,d,pp)=>avg(expand(pp).filter(r=>r.branch===branch).map(r=>dAvg(r,d)));
-let allUnits=[],unitsOpen=false,rows=[],links=[],units=[],staff=[],assigns=[],staffErr='';
+let allUnits=[],unitsOpen=false,foldOpen={},rows=[],links=[],units=[],staff=[],assigns=[],staffErr='';
 const openSet=new Set();let editOpen=false;
 function expand(p){const base=rows.filter(r=>r.period===p),own=new Set(base.map(r=>r.branch)),ex=[];
 links.forEach(l=>{const s=base.find(r=>r.branch===l.source_branch);
@@ -154,20 +160,15 @@ if(a.error||b.error){staffErr=(a.error||b.error).message;staff=[];assigns=[];ret
 staffErr='';staff=a.data||[];assigns=b.data||[]}
 async function loadUnits(){const r=await sb.from('survey_units').select('*').order('sort_no');allUnits=r.data||[];units=allUnits.filter(u=>u.active!==false)}
 async function load(){
-let data=[],error=null;
-for(let i=0;;i+=1000){const r=await sb.from('survey_responses').select('*').order('period').order('branch').range(i,i+999);
-if(r.error){error=r.error;break}data.push(...r.data);if(r.data.length<1000)break}
+const {data,error}=await sb.from('survey_responses').select('*');
 if(error){$('lerr').textContent='讀取失敗：'+error.message;return false}
 rows=data;
 const L=await sb.from('branch_links').select('*');links=L.data||[];
 await loadUnits();
 await loadStaff();
-const [ty,tm]=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit'}).format(new Date()).split('-').map(Number);
-let curP=prevPeriod(ty+' 年第'+'一二三四'[Math.floor((tm-1)/3)]+'季');
-if(pkey(curP)<20264)curP='2026 年第四季'; // 首期為 2026 年第四季
+const now=new Date(),curP=now.getFullYear()+' 年第'+'一二三四'[Math.floor(now.getMonth()/3)]+'季';
 const ps=[...new Set([curP,...rows.map(r=>r.period)])].sort((a,b)=>pkey(b)-pkey(a));
 $('period').innerHTML=ps.map(p=>`<option>${esc(p)}</option>`).join('');
-$('period').value=curP;
 $('login').classList.add('hidden');$('bar').classList.remove('hidden');$('view').classList.remove('hidden');
 render();return true;
 }
@@ -178,7 +179,7 @@ function missCard(R){
 if(!units.length)return '';
 const got=new Set(R.map(r=>r.branch)),miss=units.filter(u=>!got.has(u.name)),ms=new Set(miss.map(u=>u.name));
 const extra=R.filter(r=>!r.linkedFrom&&!units.some(u=>u.name===r.branch));
-let h=`<div class="card"><h2>尚未回覆名單（${miss.length}／${units.length}）<span class="sub">　依同事負責單位分組</span></h2>`;
+let h='';
 if(!miss.length)h+='<div>全部單位都已回覆 ✓</div>';
 else if(staffErr||!staff.length){
 const g={};miss.forEach(u=>{const k=u.kind==='分公司'?u.parent:u.kind;(g[k]=g[k]||[]).push(u.name)});
@@ -195,22 +196,23 @@ if(un.length)h+=`<tr><td>未指派同事</td><td class="n low">${un.length}</td>
 h+=`</table>`;
 }
 if(extra.length)h+=`<p class="err">名單外的填答（名稱可能不一致）：${extra.map(r=>esc(r.branch)).join('、')}</p>`;
-return h+`</div>`}
+return fold('foldMiss',`尚未回覆名單（${miss.length}／${units.length}）`,'依同事負責單位分組',h)}
+function fold(id,title,sub,body){return `<details class="card fold" id="${id}"${foldOpen[id]===false?'':' open'}><summary><h2>${title}<span class="sub">　${sub}</span></h2></summary>${body}</details>`}
 function followCard(R){
-const L=[];R.filter(r=>!r.linkedFrom).forEach(r=>D.forEach(d=>{const low=d.items.filter(i=>r.scores[i[0]]<90);
-if(low.length)L.push(`<tr><td>${esc(r.branch)}</td><td>${d.name}</td><td style="white-space:normal">${low.map(i=>esc(i[2])+' <b class="low">'+esc(r.scores[i[0]])+'</b>').join('、')}</td><td class="fbk">${esc(r.feedback[d.k]||'')}</td></tr>`)}));
-return `<div class="card"><h2>本期待回訪（低於 90 分，${L.length} 件）</h2>`+(L.length?`<table><tr><th>單位</th><th>部門</th><th>低分項目</th><th>改善建議</th></tr>${L.join('')}</table>`:'<div>本期沒有低分項目 ✓</div>')+'</div>'}
+const L=R.filter(r=>!r.linkedFrom).map(r=>({r,lows:ALL.filter(i=>isNum(r.scores?.[i[0]])&&r.scores[i[0]]<90)})).filter(x=>x.lows.length);
+if(!L.length)return '';
+const t=L.map(({r,lows})=>`<tr><td>${esc(r.branch)}</td><td>${esc(ownersOf(r.branch))||'—'}</td><td style="white-space:normal">${lows.map(i=>`<span class="chip">${esc(i[2])}　<b class="low">${r.scores[i[0]]}</b></span>`).join('')}</td></tr>`).join('');
+return fold('foldFollow',`本期待回訪（${L.length}）`,'任一題低於 90 分的單位',`<table><tr><th>單位</th><th>負責同事</th><th>低於 90 分的題目</th></tr>${t}</table>`)}
 function render(){
 const p=$('period').value,pp=prevPeriod(p);
 units=allUnits.filter(u=>u.active!==false||rows.some(r=>r.period===p&&r.branch===u.name));
 const R=expand(p).sort((a,b)=>(ordOf(a.branch)-ordOf(b.branch))||a.branch.localeCompare(b.branch,'zh-Hant'));
-if(!R.length){$('view').innerHTML='<div class="card">本期尚無填答資料。其他期間資料請由右上方期間選單切換。</div>'+missCard(R)+unitCard();return}
+if(!R.length){$('view').innerHTML='<div class="card">本季尚無填答資料。上一季資料請由右上方期間選單切換。</div>'+missCard(R)+unitCard();return}
 const dAvgs=D.map(d=>avg(R.map(r=>dAvg(r,d))));
 let h=`<div class="card stats"><div class="stat"><b>${R.length}${units.length?'／'+units.length:''}</b>已填答單位</div>`+
 D.map((d,x)=>`<div class="stat"><b class="${lowc(dAvgs[x]).trim()}">${f1(dAvgs[x])}</b>${d.name}・所有分公司平均</div>`).join('')+
 `</div>`;
-h+=followCard(R);
-h+=missCard(R);
+h+=followCard(R)+missCard(R);
 D.forEach((d,x)=>{
 const cats=['刊物','實體刊物','影音刊物','服務'].map(c=>[c,d.items.filter(i=>i[1]===c)]).filter(c=>c[1].length);
 const ord=cats.flatMap(c=>c[1]);
@@ -250,7 +252,7 @@ if(error)alert('儲存失敗：'+error.message);
 await loadUnits();await loadStaff();
 if(fn==='admin_update_unit'&&!error&&args.p_name!==args.p_new_name)await load();else render();
 }
-$('view').addEventListener('toggle',e=>{if(e.target.id==='unitBox')unitsOpen=e.target.open},true);
+$('view').addEventListener('toggle',e=>{const t=e.target;if(t.id==='unitBox')unitsOpen=t.open;else if(t.classList.contains('fold'))foldOpen[t.id]=t.open},true);
 $('view').addEventListener('change',e=>{const t=e.target;
 if(t.id==='uKind')$('uParent').classList.toggle('hidden',t.value!=='分公司');
 else if(t.dataset.move&&t.value){
@@ -375,7 +377,7 @@ load();
 $('out').onclick=async()=>{await sb.auth.signOut();location.reload()};
 $('csv').onclick=()=>{
 const R=expand($('period').value);
-const c=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const head=['調查期間','分公司','主管',...D.flatMap(d=>d.items.map(i=>d.name+'｜'+i[1]+'｜'+i[2])),'個業服務部平均','產業研究部平均','個業服務部建議','產業研究部建議','最後更新','簽名方式'];
 const line=r=>{const da=D.map(d=>dAvg(r,d));return [r.period,r.branch,r.manager,...ALL.map(i=>r.scores[i[0]]),...da.map(f1),r.feedback.A,r.feedback.B,r.updated_at,r.sig_type==='draw'?'手寫':r.sig_type==='type'?'打字':'']};
 const lines=[head,...R.map(line)].map(l=>l.map(c).join(','));
